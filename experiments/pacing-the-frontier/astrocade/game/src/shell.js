@@ -70,6 +70,7 @@ function start() {
       ? '<button class="primary pf-play" type="button" data-pf="free"><span>Free play</span><small>A new track each race' + (GS.free ? ' · ' + GS.free + ' won' : '') + '</small></button>' +
         '<button type="button" data-pf="maps"><span>Campaign</span><small>Replay a map</small></button>'
       : '<button class="primary pf-play" type="button" data-pf="play"><span>' + (any ? 'Continue' : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>') +
+    '<button class="pf-tcode" type="button" data-pf="code"><span>Track code</span><small>Race a friend\'s track</small></button>' +
     '<button class="pf-daily" type="button" data-gm="daily"><span>Daily</span><small>' + (d && d.won ? 'Won today · ' + d.best.toFixed(1) + ' s' : esc(D.map.title)) + '</small></button>' +
     '</div>' +
     '<nav class="pf-icons">' +
@@ -133,11 +134,55 @@ function after(R, won) {
   const btns0 = document.querySelector('#gm .gm-btns');
   if (btns0 && !document.querySelector('#gm .pf-awl')) { const a = document.createElement('button'); a.type = 'button'; a.className = 'gm-link pf-awl'; a.setAttribute('data-gm', 'awards'); a.innerHTML = ICON.awards + '<span>' + esc(X().achLabel()) + ' · see all</span>'; btns0.parentNode.insertBefore(a, btns0); }
   // a won campaign map or daily offers a share card (Astrocade's share sheet; older apps lack lib.share)
-  last = {mode: R.mode, won, t: X().raceT(), title: R.map && R.map.title, date: R.date, act: R.map && R.map.act, slot: R.map && R.map.slot};
-  if (won && (R.mode === 'camp' || R.mode === 'daily') && L() && L().share) {
+  last = {mode: R.mode, won, t: X().raceT(), title: R.map && R.map.title, date: R.date, act: R.map && R.map.act, slot: R.map && R.map.slot, seed: R.seed, tries: R.tries, from: R.from};
+  if (R.mode === 'free') freeEnd(R, won);
+  if (won && (R.mode === 'camp' || R.mode === 'daily' || R.mode === 'free') && L() && L().share && !document.querySelector('#gm .pf-share')) {
     const btns = document.querySelector('#gm .gm-btns');
     if (btns && !document.querySelector('#gm .pf-share')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pf-share'; b.setAttribute('data-pf', 'share'); b.textContent = 'Share'; btns.parentNode.insertBefore(b, btns); }
   }
+}
+
+// ---- free play's end card: the track code always shows, so any track can be passed on; a win on the first try is a big moment
+function freeEnd(R, won) {
+  const gm = document.getElementById('gm'), code = X().trackCode(R.seed), first = won && R.tries === 1, res = gm.querySelector('.gm-res'), GS = X().GS();
+  if (first && res) {
+    const c = document.createElement('div'); c.className = 'pf-oneshot';
+    c.innerHTML = '<b>First try!</b><span>Track ' + code + ' won on your first go. Make a friend try it.</span>';
+    res.parentNode.insertBefore(c, res.nextSibling); confetti(gm);
+    try { L() && L().haptics && L().haptics.play('success'); } catch (e) {}
+  }
+  const btns = gm.querySelector('.gm-btns');
+  if (btns) {
+    const t = document.createElement('p'); t.className = 'pf-code'; t.innerHTML = 'Track code <b>' + code + '</b>' + (won && R.tries > 1 ? ' · won on try ' + R.tries : '');
+    btns.parentNode.insertBefore(t, btns);
+    if (won && L() && L().share) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pf-share' + (first ? ' primary pf-brag' : ''); b.setAttribute('data-pf', 'share');
+      b.textContent = first ? 'Brag: send this track' : 'Share this track'; btns.parentNode.insertBefore(b, first ? t : btns);
+    }
+    // free play is a reward for finishing the campaign: a friend who came in with a code gets the campaign, not endless new tracks
+    if (!GS.end) { const nx = btns.querySelector('[data-pf="freenext"]'); if (nx) { nx.setAttribute('data-pf', 'play'); nx.textContent = 'Play the campaign'; } }
+  }
+}
+function confetti(host) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'pf-confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['--a', '--b', '--c', '--ink'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('i');
+    p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:var(' + cols[i % 4] + ');animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's;--dx:' + ((Math.random() - 0.5) * 160).toFixed(0) + 'px;--r:' + ((Math.random() - 0.5) * 1440).toFixed(0) + 'deg';
+    box.appendChild(p);
+  }
+  (host.closest('#pf-root') || document.body).appendChild(box); setTimeout(() => box.remove(), 3200);
+}
+// ---- a friend's track: type the code from their message or picture
+function codeCard(err, val) {
+  X().gmShow('<p class="eyebrow">Free play</p><h1>Track code</h1><p class="gm-sub">Race the exact track a friend sent: same rivals, same dice.</p>' +
+    '<form class="pf-codef" id="pf-codef"><input id="pf-codei" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" value="' + esc(val || '') + '" aria-label="Track code">' +
+    (err ? '<p class="pf-err" role="alert">' + esc(err) + '</p>' : '') +
+    '<div class="gm-btns"><button class="primary" type="submit">Race it</button><button type="button" data-gm="home">Back</button></div></form>');
+  const f = document.getElementById('pf-codef'), i = document.getElementById('pf-codei');
+  f.addEventListener('submit', e => { e.preventDefault(); const sd = X().codeSeed(i.value); if (sd === null) return codeCard('That code has six letters and numbers, like ABC-123.', i.value); X().freeRace(sd, 'code'); });
+  setTimeout(() => i.focus(), 50);
 }
 
 // ---- the share card: 720 x 1080, the preview's PLAY button covers x 79-641, y 940-1041, so nothing goes there
@@ -151,7 +196,14 @@ function shareCard() {
   g.strokeStyle = cssv('--line') || '#2B3442'; g.lineWidth = 2; for (let x = -1080; x < 720; x += 36) { g.globalAlpha = .25; g.beginPath(); g.moveTo(x, 1080); g.lineTo(x + 1080, 0); g.stroke(); } g.globalAlpha = 1;
   g.textAlign = 'center'; g.fillStyle = mute; g.font = '500 26px ' + M; g.fillText('THE LAST RACE · PACING THE FRONTIER', 360, 90);
   let head, big, sub, foot = '';
-  if (last && last.mode === 'daily') {
+  if (last && last.mode === 'free') {
+    const code = X().trackCode(last.seed), first = last.tries === 1;
+    head = 'Track ' + code; big = first ? 'FIRST TRY' : 'WON'; sub = last.t.toFixed(1) + ' s' + (first ? ', no restarts' : ' · try ' + last.tries) + '. Beat it?';
+    g.fillStyle = cssv('--surface') || '#161C26'; g.fillRect(150, 565, 420, 120); g.strokeStyle = b; g.lineWidth = 4; g.strokeRect(150, 565, 420, 120);
+    g.fillStyle = mute; g.font = '500 24px ' + M; g.fillText('TRACK CODE', 360, 603);
+    g.fillStyle = b; g.font = '700 60px ' + M; g.fillText(code, 360, 665);
+    foot = 'Open the game, tap Track code, type it in.';
+  } else if (last && last.mode === 'daily') {
     const d = GS.days[last.date] || {};
     head = 'Daily · ' + last.date; big = (d.best || last.t).toFixed(1) + ' s';
     sub = 'Won on try ' + (d.tries || 1) + ' · ' + (last.title || ''); foot = 'Same map, same dice for everyone today.';
@@ -166,7 +218,7 @@ function shareCard() {
     foot = 'Get there first. Stay in the race. Don\'t end it for everyone.';
   }
   g.fillStyle = b; g.font = '700 46px ' + D; g.fillText(head, 360, 260);
-  g.fillStyle = ink; g.font = '700 150px ' + D; g.fillText(big, 360, 440);
+  g.fillStyle = ink; g.font = '700 ' + (big.length > 6 ? 110 : 150) + 'px ' + D; g.fillText(big, 360, 440);
   g.fillStyle = ink; g.font = '600 34px ' + B; wrap(g, sub, 360, 520, 600, 42);
   g.fillStyle = mute; g.font = '400 28px ' + B; wrap(g, foot, 360, 740, 600, 38);
   // four little labs on a track, the game's mark
@@ -179,6 +231,13 @@ async function share() {
   if (!L() || !L().share) return;
   const GS = X().GS(), n = GS.prog[0] + GS.prog[1] + GS.prog[2], daily = last && last.mode === 'daily';
   const d = daily ? GS.days[last.date] || {} : null;
+  if (last && last.mode === 'free') {
+    const code = X().trackCode(last.seed), first = last.tries === 1;
+    try { await L().share({image: shareCard(), title: first ? 'First try on track ' + code : 'I beat track ' + code,
+      description: 'A race between AI labs. Enter the track code to race the same track, same rivals, same dice.',
+      text: (first ? 'I beat track ' + code + ' on my first try' : 'I beat track ' + code + ' in ' + last.t.toFixed(1) + ' s') + ' in The Last Race. Tap Track code, enter ' + code + '. Can you?'}); } catch (e) {}
+    return;
+  }
   try {
     await L().share({image: shareCard(), title: daily ? 'I won today\'s daily in ' + (d.best || last.t).toFixed(1) + ' s' : 'I won ' + n + ' of 9 maps',
       description: 'A race between AI labs: get there first, stay in the race, don\'t end it for everyone.',
@@ -211,7 +270,7 @@ export function installShell() {
     if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
     else if (a.startsWith('camp:')) { const [, ca, cs] = a.split(':'); X().gmCampRace(+ca, +cs); X().go(); }  // straight into racing: no map card
     else if (a === 'free' || a === 'freenext') X().freeRace(); else if (a === 'freeagain') X().freeRace(X().race().seed);
-    else if (a === 'share') share();
+    else if (a === 'share') share(); else if (a === 'code') codeCard();
     else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') intro(); else if (a === 'tut') tut();
     else if (a === 'skip') { clearTimeout(tourT); store.setItem('pf-tut-done', 'skipped'); const GS = X().GS(); GS.help = true; X().gmSave(); play(); }
     else if (a === 'snd') { const m = document.getElementById('btn-mute'); if (m) m.click(); start(); }

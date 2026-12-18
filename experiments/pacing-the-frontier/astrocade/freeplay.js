@@ -1,12 +1,21 @@
 /* ==== Astrocade: free play, unlocked by finishing the campaign. Each race is a fresh track from the game's own generator (genTrack: newGame
    with no map), with the three rival labs. Same end card as a campaign race (awards, the recap); wins count in GS.free. build.mjs pastes this in. ==== */
-function freeRace(seed){
-  var c=K.chill,k,n=RACE&&RACE.mode==='free'?RACE.n+(seed===undefined?1:0):1;
-  if(seed===undefined){ seed=(Math.random()*4294967295)>>>0; }
-  RACE={mode:'free',seed:seed,n:n,map:{key:'free',title:'Generated track',q:'',meta:''}}; gmTok++; GHOST=null; REC=null;
+/* track codes: a free-play seed as six characters a friend can type (no 0/O, 1/I/L, U). Seeds are 30 bits so six characters hold them all.
+   The seed fixes the track, the rivals and the dice (newGame), so a friend who enters the code races exactly your race */
+var TC_A='23456789ABCDEFGHJKMNPQRSTVWXYZ';  /* 30 symbols; a code is base 30, six digits (30^6 > 2^29.4: seeds below 30^6) */
+var TC_MAX=729000000;
+function trackCode(seed){ var s=seed>>>0,o=''; for(var i=0;i<6;i++){ o=TC_A[s%30]+o; s=Math.floor(s/30); } return o.slice(0,3)+'-'+o.slice(3); }
+function codeSeed(t){ t=String(t||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
+  if(t.length!==6){ return null; } var s=0; for(var i=0;i<6;i++){ var k=TC_A.indexOf(t[i]); if(k<0){ return null; } s=s*30+k; } return s; }
+function freeRace(seed,from){
+  var c=K.chill,k,same=RACE&&RACE.mode==='free'&&seed!==undefined&&seed===RACE.seed,n=RACE&&RACE.mode==='free'?RACE.n+(seed===undefined?1:0):1;
+  if(seed===undefined){ seed=Math.floor(Math.random()*TC_MAX); }
+  /* tries on this track: a restart or Race it again counts, a new track or a code starts at 1 (a first-try win is the brag) */
+  var fr=from||(same?RACE.from:'');
+  RACE={mode:'free',seed:seed,n:n,tries:same?RACE.tries+1:1,from:fr,map:{key:'free',title:fr==='code'?'A friend\'s track':'Generated track',q:'',meta:''}}; gmTok++; GHOST=null; REC=null;
   for(k in KSNAP){ K[k]=KSNAP[k]; } K.chill=c;
   segUse(0); SEGN=0;  /* no map: newGame builds its own track */
-  E('gm-where').textContent='Free play · track '+n; E('gm-title').textContent='Generated track'; E('gm-q').textContent='';
+  E('gm-where').textContent='Track '+trackCode(seed)+(RACE.tries>1?' · try '+RACE.tries:''); E('gm-title').textContent=RACE.map.title; E('gm-q').textContent='';
   E('gm').hidden=true; E('gm-toast').hidden=true; rcStop();
   start(seed); go();
 }

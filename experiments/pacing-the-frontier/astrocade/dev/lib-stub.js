@@ -16,7 +16,7 @@
     addPlayerScoreToLeaderboard:async function(sc,n){ var me=board.find(function(e){return e.username==='you';}); if(me){me.score=sc;}else{board.push({username:'you',score:sc});} board.sort(function(a,b){return b.score-a.score;}); console.log('[lib] posted',sc); return {success:true,entries:board.slice(0,n||10),userRank:board.findIndex(function(e){return e.username==='you';})+1}; },
     getTopNEntriesFromLeaderboard:async function(n){ return {success:true,entries:board.slice(0,n||10),userRank:null}; },
     haptics:{supported:false,play:function(p){console.log('[lib] haptic',JSON.stringify(p));},start:function(){},stop:function(){}},
-    share:async function(){}
+    share:async function(o){ window.__shared=o; window.__shareImg=o&&o.image&&o.image.toDataURL?o.image.toDataURL('image/png'):null; console.log('[lib] share',o&&o.title,'/',o&&o.text); }
   };
   window.gameConfig={}; window.mode=/mode=edit/.test(location.search)?'edit':'play';
 })();

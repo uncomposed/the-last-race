@@ -1,6 +1,6 @@
 # The Last Race: Pacing the Frontier
 
-A side-scrolling race between four AI labs, played in portrait. You split your lab's effort between **Run** (moving) and **Build** (sight, height and top speed), stop at boxes to wall them off for those behind you, and avoid falls: a fall rolls dice, and a bad roll ends the world for every lab. A nine-map campaign in three acts, plus a daily map that is the same for everyone. Finish the campaign to unlock free play on generated tracks.
+A side-scrolling race between four AI labs, played in portrait. You split your lab's effort between **Run** (moving) and **Build** (sight, height and top speed), stop at boxes to wall them off for those behind you, and avoid falls: a fall rolls dice, and a bad roll ends the world for every lab. A nine-map campaign in three acts, plus a daily map that is the same for everyone. Finish the campaign to unlock free play on generated tracks. Every generated track has a six-character track code; anyone can enter a friend's code from the start card to race the same track, rivals and dice, and a first-try win offers a share card with the code.
 
 It is a cartoon made for intuition, not evidence or a prediction.
 

@@ -246,3 +246,23 @@ body.cue-run .rb-goal,body.cue-build .rb-goal{display:block;width:35%;background
 body.cue-run .rb-goal{left:auto;right:0;border-left:2px solid #fff}
 body.cue-build .rb-goal{left:0;right:auto;border-right:2px solid #fff}
 @media (prefers-reduced-motion:no-preference){ body.cue-run .rb-goal,body.cue-build .rb-goal{animation:tut-blink 1.1s ease-in-out infinite} }
+
+/* free play: the first-try celebration, the track code, the friend's-code form */
+.pf-oneshot{margin:12px 0 4px;padding:18px 16px;border:3px solid var(--b);border-radius:14px;text-align:center;background:color-mix(in srgb,var(--b) 16%,var(--surface));animation:pf-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.pf-oneshot b{display:block;font:700 46px/1.05 var(--display);color:var(--b);letter-spacing:.02em}
+.pf-oneshot span{display:block;margin-top:6px;font:500 15px var(--body);color:var(--ink)}
+@keyframes pf-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pf-share.pf-brag{min-height:68px;font-size:24px;color:var(--bg);background:var(--b);border-color:var(--b)}
+@media (prefers-reduced-motion:no-preference){ .pf-share.pf-brag{animation:pf-brag 1.4s ease-in-out 3} }
+@keyframes pf-brag{50%{transform:scale(1.04)}}
+.pf-code{margin:8px 0 0;text-align:center;font:500 14px var(--mono);color:var(--muted)}
+.pf-code b{color:var(--ink);font-size:18px;letter-spacing:.08em}
+.pf-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.pf-confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:pf-fall 2.6s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes pf-fall{to{transform:translate(var(--dx),1340px) rotate(var(--r));opacity:.9}}
+.pf-codef{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.pf-codef input{width:100%;min-height:72px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:700 36px var(--mono);letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.pf-codef input:focus{outline:none;border-color:var(--b)}
+.pf-err{margin:0;color:var(--b);font:600 15px var(--body);text-align:center}
+.pf-main .pf-tcode{min-height:54px}
+.pf-main .pf-tcode span{font-size:19px}
