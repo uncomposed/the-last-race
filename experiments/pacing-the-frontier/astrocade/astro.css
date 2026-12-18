@@ -221,3 +221,9 @@ html.pf-astro #rc-cv{height:150px}
 html.pf-astro .rc-line{font-size:14px;min-height:3em}
 .pf-share{width:100%;min-height:56px;margin:10px 0;font:700 20px var(--display);border:2px solid var(--b);color:var(--ink);background:color-mix(in srgb,var(--b) 18%,var(--surface));border-radius:12px}
 .pf-awl{display:flex;align-items:center;gap:6px;margin:6px 0 0;min-height:44px}.pf-awl svg{width:18px;height:18px}
+
+/* less reading on the race screen: no keyboard numbers or "drag the dot" on the triangle (touch players don't use keys) */
+#tri-keys,#tri-mk .t-key,.tri .kn{display:none}
+.pf-more{margin:8px 0;border-top:1px solid var(--line)}.pf-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--body);color:var(--muted)}.pf-more h2{font-size:16px}
+.pf-intro-w{display:flex;flex-direction:column;align-items:center;min-height:667px;gap:16px;padding-top:40px}.pf-intro-w .pf-main{margin-top:auto;width:100%}
+.pf-more summary::after{content:' \25BE'}

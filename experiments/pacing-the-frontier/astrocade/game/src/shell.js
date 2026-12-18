@@ -3,6 +3,7 @@
 // The board is Astrocade's one native board, and it counts wins: campaign maps won plus days the daily was won.
 // Private by default: a player is on the board only after pressing Post once; after that a new win updates it.
 import {PFP, store, flush} from './platform.js';
+import {makeIntro} from './intro.js';
 
 const OPT = 'pf-astro-board';
 const X = () => PFP.X;
@@ -40,17 +41,23 @@ function tour() {
   clearTimeout(tourT);
   tourT = setTimeout(() => { if (t.el.isConnected && t.el.offsetParent !== null) tut(); }, 33000);  /* one full loop, then the practice race starts by itself */
 }
+// the first run: a five-second wordless intro, then the tutorial starts by itself (tap to start it sooner)
+function intro() {
+  X().gmShow('<div class="pf-intro-w"><div id="pf-intro-slot"></div><div class="pf-main"><button class="primary pf-play" type="button" data-pf="tut"><span>Play</span></button></div></div>');
+  const a = makeIntro(() => { if (!document.getElementById('gm').hidden) tut(); });
+  document.getElementById('pf-intro-slot').appendChild(a.el); a.play();
+}
 function tut() { clearTimeout(tourT); X().TUT.start(); }
 // Play: straight into the next map, racing (no map list, no map card)
 function play() {
-  if (!X().TUT.done()) return tour();
+  if (!X().TUT.done()) return intro();
   const n = nextMap(); if (!n) return X().gmCamp();
   X().gmCampRace(n[0], n[1]); X().go();
 }
 
 let firstShow = true;
 function start() {
-  if (firstShow) { firstShow = false; if (!X().TUT.done()) return tour(); }
+  if (firstShow) { firstShow = false; if (!X().TUT.done()) return intro(); }
   const GS = X().GS(), any = mapsWon() > 0, D = X().gmDailyOf(X().gmToday()), d = GS.days[D.date];
   let next = '';
   for (let a = 1; a <= 3 && !next; a++) { const p = GS.prog[a - 1]; if (p < 3) next = 'Act ' + a + ' · Map ' + (p + 1); }
@@ -116,6 +123,14 @@ function about() {
 // after every debrief: a win the player chose to post updates the board
 function after(R, won) {
   if (won && store.getItem(OPT) === '1' && L()) { try { const p = L().addPlayerScoreToLeaderboard(wins()); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  // less reading on the end card: the fall lines and "What this map was" fold under one Details line, closed
+  const gm = document.getElementById('gm'), lines = gm.querySelector('.gm-lines'), h2 = [...gm.querySelectorAll('h2')].find(h => /What this map was/.test(h.textContent));
+  if ((lines || h2) && !gm.querySelector('.pf-more')) {
+    const d = document.createElement('details'); d.className = 'pf-more'; d.innerHTML = '<summary>Details</summary>';
+    const anchor = lines || h2; anchor.parentNode.insertBefore(d, anchor);
+    if (lines) d.appendChild(lines);
+    if (h2) { const ps = []; let n = h2.nextElementSibling; while (n && n.tagName === 'P') { ps.push(n); n = n.nextElementSibling; } d.appendChild(h2); ps.forEach(x => d.appendChild(x)); }
+  }
   // awards you haven't earned live on the Awards screen, not on the end card: one quiet link to it
   const btns0 = document.querySelector('#gm .gm-btns');
   if (btns0 && !document.querySelector('#gm .pf-awl')) { const a = document.createElement('button'); a.type = 'button'; a.className = 'gm-link pf-awl'; a.setAttribute('data-gm', 'awards'); a.innerHTML = ICON.awards + '<span>' + esc(X().achLabel()) + ' · see all</span>'; btns0.parentNode.insertBefore(a, btns0); }

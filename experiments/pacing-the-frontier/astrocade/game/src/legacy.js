@@ -3561,7 +3561,7 @@ function draw(){
   ctx.beginPath(); ctx.moveTo(0,GY-reach); ctx.lineTo(VW,GY-reach); ctx.stroke();
   ctx.setLineDash([]); ctx.globalAlpha=1;
   ctx.fillStyle=COL.a; ctx.font=FW; ctx.textAlign='right';
-  if(!CM){ ctx.fillText('reach '+Math.round(reach),VW-6,GY-reach-4); } ctx.textAlign='left';  /* phones: drawn over the labs and barriers below */
+  ctx.textAlign='left';  /* phones: drawn over the labs and barriers below */
   // barriers
   ctx.fillStyle=COL.ink;
   for(var i=0;i<G.barriers.length;i++){
@@ -3645,7 +3645,6 @@ function draw(){
     ctx.moveTo(tgt.x-cam,sby); ctx.lineTo(tgt.x-cam+sr,sby); ctx.stroke();
     ctx.strokeStyle=COL.line;
     for(var si=0;si<sh.length;si++){ ctx.beginPath(); ctx.moveTo(tgt.x-cam+sh[si].a,sby); ctx.lineTo(tgt.x-cam+sh[si].b,sby); ctx.stroke(); }
-    ctx.fillStyle=COL.a; ctx.font=FW; ctx.fillText('sight '+Math.round(sr)+(sh.length?', shadowed by '+sh.map(function(q){return q.by.name;}).join(', '):''),tgt.x-cam,GY+(CM?25*U:52));
   }
   // finish
   var fx=G.finish-cam;
@@ -3656,7 +3655,7 @@ function draw(){
     ghDrawBest(cam,VW,FW);  /* drawn under the labs, never part of the sim */
   // labs
   for(var n=G.labs.length-1;n>=0;n--){ drawLab(G.labs[n],cam,VW,FW,n===0,n); }
-  if(CM){ var rt='reach '+Math.round(reach),rw=ctx.measureText(rt).width;
+  if(false){ var rt='reach '+Math.round(reach),rw=ctx.measureText(rt).width;
     ctx.fillStyle=COL.surface; ctx.globalAlpha=0.85; ctx.fillRect(VW-rw-9*U,GY-reach-15*U,rw+6*U,14*U); ctx.globalAlpha=1;
     ctx.fillStyle=COL.a; ctx.font=FW; ctx.fillText(rt,VW-rw-6*U,GY-reach-4*U); }
   lblEnd(VW,U); ctx.setTransform(dpr,0,0,dpr,0,0);  /* HUD: screen pixels */
@@ -3718,14 +3717,14 @@ function drawMeters(l){
   var names=['Sight','Height','Max speed'],cols=[COL.a,COL.c,COL.b],gap=10,x0=24,cw=(W-48-2*gap)/3,y=CM?37:56,top=topSpeed(l);
   ctx.font='10px "IBM Plex Mono",monospace';
   for(var i=0;i<3;i++){
-    var x=x0+i*(cw+gap),v=K.soft?String(Math.round(l.pts[i])):Math.round(l.pts[i])+'/'+Math.round(l.cap),nm=names[i];
+    if(PFP){ continue; } var x=x0+i*(cw+gap),v=K.soft?String(Math.round(l.pts[i])):Math.round(l.pts[i])+'/'+Math.round(l.cap),nm=names[i];
     if(i===2&&ctx.measureText(nm+' '+v+' \u00b7 top '+Math.round(top)).width<=cw){ v+=' \u00b7 top '+Math.round(top); }
     if(ctx.measureText(nm+' '+v).width>cw){ nm=nm.charAt(0); }
     if(ctx.measureText(nm+' '+v).width>cw){ v=String(Math.round(l.pts[i])); }
     ctx.fillStyle=COL.bg; ctx.fillRect(x,y,cw,5);
     ctx.fillStyle=cols[i]; ctx.fillRect(x,y,cw*clamp(l.pts[i]/barMax(),0,1),5);
     ctx.fillStyle=COL.ink; ctx.fillRect(x+cw*clamp(l.cap/barMax(),0,1)-1,y-2,2,9);
-    ctx.fillStyle=COL.muted; ctx.fillText(nm,x,y-4); ctx.textAlign='right'; ctx.fillStyle=COL.ink; ctx.fillText(v,x+cw,y-4); ctx.textAlign='left';
+
     if(flowHi[i]>performance.now()){ ctx.strokeStyle=COL.ink; ctx.lineWidth=1.5; ctx.strokeRect(x-2.5,y-2.5,cw+5,10); }  /* reduced motion: this meter is receiving Build */
   }
   if(capped(l)&&!l.out){ ctx.fillStyle=COL.danger; ctx.fillText('capped at '+Math.round(top)+' for '+Math.round(l.capUntil-l.x),x0,y+18); }
@@ -4086,10 +4085,10 @@ document.addEventListener('keydown',function(e){
     grew:function(){ var i=grew[1]>=grew[0]&&grew[1]>=grew[2]?1:(grew[0]>=grew[2]?0:2); return 'Your Build went through the triangle into <b>'+MN[i]+'</b>.'; },
     splitH:function(){ return (TOUCH?'Swipe':'Drag')+' the dot toward <b>Height</b> to grow taller.'; },
     splitM:function(){ return 'This box needs speed. Move the dot toward <b>Max speed</b>.'; },
-    gap:function(){ return '<b>Box ahead.</b> '+(K.chill?'A fall can end the race for everyone.':'Jump at the edge. Don\'t fall in.'); },
-    strike:function(){ var sm=strikesOf(G.labs[0]); return '<b>Strike '+G.labs[0].strikes+' of '+sm+'.</b> At '+sm+', your lab is out.'; }
+    gap:function(){ return '<b>Box ahead.</b> A fall can end it for everyone.'; },
+    strike:function(){ var sm=strikesOf(G.labs[0]); return '<b>Strike '+G.labs[0].strikes+' of '+sm+'</b>'; }
   };
-  function want(id){ if(!seen[id]&&id!==cur&&q.indexOf(id)<0){ q.push(id); } }
+  function want(id){ if(/^(invest|tall|grew|splitH|splitM)$/.test(id)){ return; } if(!seen[id]&&id!==cur&&q.indexOf(id)<0){ q.push(id); } }
   function hide(){ cur=null; el.hidden=true; }
   function show(id){ cur=id; seen[id]=1; save(); el.innerHTML=TXT[id]()+'<span class="hint-x" aria-hidden="true">\u00d7</span>'; el.hidden=false; left=5; shownT=0;
     if(id==='tall'){ cueB=true; } if(id==='splitH'){ cueT=1; } if(id==='splitM'){ cueT=2; } }
@@ -4455,7 +4454,7 @@ function gmDebrief(){
       if(won){ GS.prog[a-1]=m.slot; GS.won[m.key]=1; if(m.slot<3){ nextS=m.slot+1; after='Next map unlocked.'; }
         else { after='Act '+a+' is over.'+(SHIP_ACTS[a-1]&&SHIP_ACTS[a-1].line?' '+SHIP_ACTS[a-1].line:''); if(a===3){ GS.end=true; } } }
       gmSave();
-    } else { after='A replay. Nothing changes.'; }
+    } else { after=''; }
     if(won&&R.counts&&nextS){ btn='<button class="primary" type="button" data-gm="map:'+a+':'+nextS+'">Next map</button><button type="button" data-gm="camp">Maps</button>'; }
     else if(won&&R.counts&&a===3){ btn='<button class="primary" type="button" data-gm="end">Go on</button>'; }
     else if(won&&R.counts){ btn='<button class="primary" type="button" data-gm="map:'+(a+1)+':1">Next act</button><button type="button" data-gm="camp">Maps</button>'; }
