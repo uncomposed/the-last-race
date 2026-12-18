@@ -1,0 +1,268 @@
+/* ===== Astrocade frame: the page is a 400 x 711 phone scaled 1.8x into the 720 x 1280 frame ===== */
+html.pf-astro,html.pf-astro body{margin:0;padding:0;width:720px;height:1280px;overflow:hidden;background:var(--bg)}
+#pf-root{position:absolute;left:0;top:0;width:400px;height:711.12px;transform:scale(1.8);transform-origin:0 0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+#pf-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding:8px 8px 16px;box-sizing:border-box;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#pf-root .gm{position:absolute}
+/* edit mode: the game shows, nothing plays */
+.pf-edit{position:absolute;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 24px;background:color-mix(in srgb,var(--bg) 35%,transparent);cursor:not-allowed}
+.pf-edit div{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font:14px/1.35 var(--body);text-align:center}
+.pf-edit b{font:700 18px var(--display)}
+
+/* ===== play screen: track on top, every control in one screen below it, no scrolling ===== */
+html.pf-astro #flow{width:100%;height:100%}
+html.pf-astro .wrap{height:100%;gap:8px;max-width:none}
+html.pf-astro .stage{flex:1 1 auto;min-height:0;display:flex}
+html.pf-astro #cv{aspect-ratio:auto;width:100%;height:100%}
+/* the meters sit between the track and the controls, so the Build you invest visibly flows up from the bar, through the triangle, into them */
+html.pf-astro .wrap>.panel:not(.pace){order:1;padding:6px 10px;flex:none}
+html.pf-astro .wrap>.panel.pace{order:2}
+html.pf-astro .wrap>.panel:not(.pace) .read,html.pf-astro .wrap>.panel:not(.pace) .next{display:none}
+html.pf-astro .wrap>.panel:not(.pace) .meters{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px}
+html.pf-astro .wrap>.panel:not(.pace) .meter{display:flex!important;flex-direction:column;gap:3px;min-width:0}
+html.pf-astro .wrap>.panel:not(.pace) .meter>span:first-child{font:600 12px var(--mono)}
+html.pf-astro .wrap>.panel:not(.pace) .mbar{width:100%;height:12px}
+html.pf-astro .wrap>.panel:not(.pace) .mval{font:600 12px var(--mono);min-width:2.4em;text-align:right}
+/* the tutorial needs no Back up / Floor it: their row goes to the track, under the coach */
+body.tut-on #btn-back,body.tut-on #btn-fwd{display:none}
+html.pf-astro .panel.pace{margin-top:auto;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:8px;
+  grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back jump jump jump jump fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
+html.pf-astro body.chill .panel.pace{grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back back back fwd fwd fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
+html.pf-astro .pace .btns label[for=auto]{flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:11px;min-height:54px;padding:0;line-height:1.1;text-align:center}
+html.pf-astro #tri{height:156px}
+html.pf-astro .panel.pace button{min-height:54px}
+html.pf-astro #btn-back,html.pf-astro #btn-fwd{min-height:60px;font-size:17px}
+
+/* ===== game screens ===== */
+html.pf-astro .gm{padding:20px 16px 24px}
+html.pf-astro .gm-in{min-height:100%}
+html.pf-astro .gm-btns button{min-height:54px}
+
+/* ===== start card ===== */
+.pf-start{display:flex;flex-direction:column;min-height:667px;gap:0}
+.pf-start .eyebrow{margin-top:18px}
+.pf-logo{font:700 46px/1 var(--display)!important;letter-spacing:.01em;margin:6px 0 2px!important}
+.pf-tag{font:500 15px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.pf-line{margin-top:14px;font-size:17px;line-height:1.4;max-width:30ch}
+.pf-main{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:18px}
+.pf-main button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:64px;padding:0 20px;border-radius:12px;text-align:left}
+.pf-main button span{font:700 22px var(--display)}
+.pf-main button small{font:500 13px var(--mono);opacity:.8;text-align:right}
+.pf-main .pf-play{min-height:76px}
+.pf-main .pf-play span{font-size:28px}
+.pf-icons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.pf-icons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;min-width:0;padding:6px 2px;border-radius:12px}
+.pf-icons svg{width:24px;height:24px}
+.pf-icons span{font:500 11px var(--mono);white-space:nowrap}
+.pf-snd .x{display:none}
+.pf-snd[aria-pressed="false"] .x{display:inline}
+.pf-snd[aria-pressed="false"] .w{display:none}
+
+/* the hero: four labs racing over a track with boxes, drawn in the game's own colours (decoration only) */
+.pf-hero{height:170px;margin:0 -16px;overflow:hidden;position:relative;border-bottom:1px solid var(--line);
+  background:linear-gradient(to bottom,transparent 0 60%,color-mix(in srgb,var(--surface) 70%,transparent))}
+.pfh-track{position:absolute;inset:0}
+.pfh-track::after{content:'';position:absolute;left:0;right:0;bottom:24px;height:2px;background:var(--muted);opacity:.7}
+.pfh-lab{position:absolute;bottom:26px;left:-30px;width:16px;height:16px;border-radius:3px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.pfh-lab::before{content:'';position:absolute;top:4px;left:3px;width:3px;height:3px;background:var(--bg);box-shadow:7px 0 0 var(--bg)}
+.pfh-lab.l0{background:var(--a);width:20px;height:20px;outline:2px solid var(--ink);outline-offset:2px}
+.pfh-lab.l1{background:var(--b)}
+.pfh-lab.l2{background:var(--c)}
+.pfh-lab.l3{background:var(--d)}
+.pfh-box{position:absolute;z-index:1;bottom:0;width:34px;height:26px;background:var(--bg);border:2px dashed var(--muted);border-top:0;border-bottom:0;box-sizing:border-box}
+.pfh-box.b1{left:38%}
+.pfh-box.b2{left:72%}
+.pfh-flag{position:absolute;right:16px;bottom:26px;width:3px;height:46px;background:var(--ink)}
+.pfh-flag::after{content:'';position:absolute;left:3px;top:0;width:18px;height:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,var(--bg) 4px 8px)}
+@media (prefers-reduced-motion:no-preference){
+  .pfh-lab{animation:pfh-run 7s linear infinite}
+  .pfh-lab.l0{animation-duration:6.2s;animation-delay:-1.4s}
+  .pfh-lab.l1{animation-duration:5.4s;animation-delay:-3.1s}
+  .pfh-lab.l2{animation-duration:7.6s;animation-delay:-.6s}
+  .pfh-lab.l3{animation-duration:6.8s;animation-delay:-4.4s}
+}
+@media (prefers-reduced-motion:reduce){ .pfh-lab.l0{left:20%} .pfh-lab.l1{left:30%} .pfh-lab.l2{left:55%} .pfh-lab.l3{left:62%} }
+@keyframes pfh-run{
+  0%{transform:translate(0,0)} 37%{transform:translate(171px,0)} 41.5%{transform:translate(191px,-30px)} 46%{transform:translate(211px,0)}
+  67%{transform:translate(307px,0)} 71%{transform:translate(327px,-30px)} 75%{transform:translate(347px,0)} 100%{transform:translate(460px,0)}
+}
+
+
+/* ===== leaderboard and about ===== */
+.pf-me{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pf-me span{font:500 14px var(--mono);color:var(--muted)}
+.pf-me b{font:700 30px var(--display);margin-right:auto}
+.pf-me em{font:500 14px var(--mono);font-style:normal}
+.pf-me button{min-height:52px;padding:0 18px}
+.pf-lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pf-lb li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;background:var(--surface);font:500 15px var(--body)}
+.pf-lb li b{font:700 18px var(--mono)}
+.pf-lb .pf-rk{width:22px;font:500 13px var(--mono);color:var(--muted);text-align:right}
+.pf-lb .pf-nm{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-lb .pf-wait{justify-content:center;color:var(--muted);font:500 13px var(--mono)}
+.pf-read{margin:0;padding-left:18px}
+.pf-read small{display:block;font:400 12px var(--mono);color:var(--muted)}
+
+/* ===== game screens: one column, actions in a bar at the bottom of the screen (the thumb's reach) ===== */
+#pf-root,#pf-root *{scrollbar-width:none}
+#pf-root ::-webkit-scrollbar{display:none}
+html.pf-astro .gm{padding:22px 16px 0}
+html.pf-astro .gm-in{min-height:100%;gap:12px}
+html.pf-astro .gm-in>h1:first-child,html.pf-astro .gm-in>.eyebrow:first-child{margin-top:4px}
+html.pf-astro .gm-btns{position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:12px 16px 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;
+  background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
+html.pf-astro .gm-btns button{min-height:58px;border-radius:12px;font:600 16px var(--body)}
+html.pf-astro .gm-link{align-self:center;min-height:48px;padding:0 16px}
+html.pf-astro .gm-map{min-height:56px;border-radius:10px;font-size:16px}
+html.pf-astro .gm-act h2{font-size:18px}
+/* how to play: each rule a card */
+html.pf-astro .gm-help{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+html.pf-astro .gm-help li{padding:10px 12px;border-radius:10px;background:var(--surface);border-left:4px solid var(--a);font-size:14.5px;line-height:1.4}
+html.pf-astro .gm-help li:nth-child(2){border-left-color:var(--c)}
+html.pf-astro .gm-help li:nth-child(3){border-left-color:var(--b)}
+html.pf-astro .gm-help li:nth-child(n+5){border-left-color:var(--d)}
+html.pf-astro .gm-help b{font:700 15.5px var(--body);margin-bottom:2px}
+html.pf-astro .gm-help em{font:500 12.5px var(--mono);margin-top:4px}
+
+/* ===== tutorial (tutorial.js; from PR 31): the coach over the top of the track, the cue toward Run, the finish card ===== */
+.tut{--tc:var(--a);position:absolute;left:6px;right:6px;top:6px;z-index:3;padding:7px 10px 8px;display:flex;flex-direction:column;gap:2px;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tc);border-radius:8px;box-shadow:0 2px 12px color-mix(in srgb,var(--ink) 20%,transparent)}
+.tut[hidden]{display:none}
+.tut-top{display:flex;align-items:center;gap:8px;font:500 11.5px var(--mono);color:var(--muted)}
+.tut-dots{display:flex;gap:3px}
+.tut-dots i{display:block;width:14px;height:5px;border-radius:2px;background:var(--line)}
+.tut-dots i.ok{background:var(--muted)} .tut-dots i.cur{background:var(--tc)}
+.tut-n,.tut-wait{white-space:nowrap}
+.tut-wait{padding:1px 6px;border-radius:3px;font-weight:600;color:var(--bg);background:var(--ink)}
+.tut-wait[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){ .tut-wait{animation:tut-blink 1.2s ease-in-out infinite} }
+@keyframes tut-blink{50%{opacity:.55}}
+.tut-skip{margin-left:auto;min-height:32px;padding:2px 4px;background:none;border:0;color:var(--muted);text-decoration:underline;font:500 12.5px var(--mono)}
+.tut-h{font:700 16px/1.2 var(--display);margin:1px 0 0}
+.tut-p{font:400 13.5px/1.35 var(--body);margin:0}
+.tut-p b,.tut-do b{font-weight:600}
+.tut-do{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font:500 12.5px/1.35 var(--mono)}
+.tut-do:empty{display:none}
+.tut-do li{display:flex;align-items:center;gap:8px}
+.tut-do li::before{content:'';flex:none;width:13px;height:13px;border:1.5px solid var(--ink);border-radius:3px;font:700 11px/13px var(--mono);text-align:center}
+.tut-do li.ok{color:var(--muted)}
+.tut-do li.ok::before{content:'\2713';color:var(--bg);background:var(--muted);border-color:var(--muted)}
+.tut-bar{position:relative;height:18px;margin-top:3px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.tut-bar[hidden]{display:none}
+.tut-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--tc);opacity:.85}
+.tut-bar b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.tut-bar b[hidden]{display:none}
+.tut-bar span{position:absolute;left:3px;top:50%;transform:translateY(-50%);padding:0 5px;border-radius:2px;font:600 11.5px/15px var(--mono);color:var(--ink);background:var(--surface)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body.tut-on #btn-maps,body.tut-on #btn-restart,body.tut-on label[for=auto]{visibility:hidden}
+body.cue-run .rb-cue{display:block}
+body.cue-run .rb{box-shadow:0 0 0 2px var(--ink)}
+body.cue-run .rb-cue{margin:-7px 0 0 16px;border-right:0;border-left:10px solid var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  body.cue-run .rb-cue{animation:cue-xr .9s ease-in-out infinite}
+}
+@keyframes cue-xr{0%,100%{transform:translateX(-2px)}50%{transform:translateX(5px)}}
+.rb-goal{display:none;position:absolute;pointer-events:none;top:0;bottom:0;width:8px;background:repeating-linear-gradient(0deg,var(--ink) 0 4px,var(--surface) 4px 8px)}
+body.goal.cue-run .rb-goal{display:block;right:0;border-left:1.5px solid var(--ink)} body.goal.cue-build .rb-goal{display:block;left:0;border-right:1.5px solid var(--ink)}
+@media (prefers-reduced-motion:no-preference){ body.goal .rb-goal{animation:tut-blink 1.2s ease-in-out infinite} }
+.tut-sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font:400 14.5px/1.35 var(--body)}
+.tut-sum li{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:center}
+.tut-sum b{font-weight:600}
+.tut-sum i{display:block;width:18px;height:18px;border-radius:4px}
+.ts-run{background:linear-gradient(90deg,var(--run) 0 55%,var(--bg) 55%);border:1px solid var(--line)}
+.ts-s{background:var(--a)}.ts-h{background:var(--c)}.ts-m{background:var(--b)}
+#tut-end .btns{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+#tut-end .btns button{min-height:56px}
+
+/* ===== the How to play animation (first run): the old game's five-step tour, box-game words ===== */
+.pf-tour{display:flex;flex-direction:column;min-height:667px;gap:10px}
+.pf-tour h1{font:700 30px/1.1 var(--display);margin:8px 0 0}
+.tour{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+.tour canvas{width:100%;aspect-ratio:16/9;display:block}
+.tour-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"cap cap" "dots ctl";gap:6px 10px;align-items:center}
+.tour-cap{grid-area:cap;margin:0;font:600 17px/1.3 var(--body);min-height:2.6em}
+.tour-dots{grid-area:dots;display:flex;gap:4px}
+.tour-dots i{display:block;width:22px;height:6px;border-radius:3px;background:var(--line)}
+.tour-dots i.ok{background:var(--muted)} .tour-dots i.cur{background:var(--a)}
+.tour-ctl{grid-area:ctl;display:flex;gap:6px}
+.tour-ctl button{min-width:54px;min-height:54px;padding:0;font-size:20px}
+.pf-tour .pf-main{margin-top:auto}
+
+/* the bar's own range input keeps keyboard focus, but every pointer goes to the drag surface around it (build.mjs) */
+html.pf-astro #pace{pointer-events:none}
+html.pf-astro .panel.pace{touch-action:none}
+
+/* no reading needed (Cole, 2026-12-18): the coach is a headline; the checklist is gone; the cues are big and bounce */
+.tut-do{display:none!important}
+.tut-p:empty{display:none}
+.tut-h{font-size:19px}
+html.pf-astro .rb-cue{width:auto;height:auto;border:0!important;margin:0!important;top:50%;font:900 26px/1 var(--body);letter-spacing:-6px;color:#fff;
+  text-shadow:0 0 3px #000,0 0 6px #000;z-index:3;transform:translateY(-50%)}
+html.pf-astro body.cue-build .rb-cue::before{content:'\25C0\25C0'}
+html.pf-astro body.cue-run .rb-cue::before{content:'\25B6\25B6'}
+html.pf-astro body.cue-build .rb-cue{left:auto;right:calc(100% - var(--hx) + 14px)}
+html.pf-astro body.cue-run .rb-cue{left:calc(var(--hx) + 14px)}
+html.pf-astro body.cue-build .rb-cue{animation:pf-cue-l .7s ease-in-out infinite}
+html.pf-astro body.cue-run .rb-cue{animation:pf-cue-r .7s ease-in-out infinite}
+@keyframes pf-cue-l{0%,100%{transform:translate(4px,-50%)}50%{transform:translate(-14px,-50%)}}
+@keyframes pf-cue-r{0%,100%{transform:translate(-4px,-50%)}50%{transform:translate(14px,-50%)}}
+html.pf-astro body.cue-run .rb,html.pf-astro body.cue-build .rb{box-shadow:0 0 0 3px var(--ink)}
+#tri-cue{fill:none;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:pf-ring .8s ease-in-out infinite}
+@keyframes pf-ring{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.9);opacity:.35}}
+/* "Run and Build at once": the bar shows where to stop, a bright band across its middle */
+body.cue-half .rb-goal{display:block;left:30%;width:35%;background:color-mix(in srgb,#fff 28%,transparent);border-left:2px solid #fff;border-right:2px solid #fff}
+@media (prefers-reduced-motion:no-preference){ body.cue-half .rb-goal{animation:tut-blink 1s ease-in-out infinite} }
+
+/* the end card: the awards card shows badge and name; its story and the "also earned" line open on a tap. The recap strip is tall */
+#ach-open:not(.pf-open) #ach-tid,#ach-open:not(.pf-open) #ach-more{display:none}
+#ach-nm{cursor:pointer;font-size:20px!important}
+#ach-open:not(.pf-open) #ach-nm::after{content:' \25BE';font-size:14px;color:var(--muted)}
+.pf-src{display:block;margin-top:4px;font:400 12px var(--mono);color:var(--muted);word-break:break-all}
+html.pf-astro #rc-cv{height:150px}
+html.pf-astro .rc-line{font-size:14px;min-height:3em}
+.pf-share{width:100%;min-height:56px;margin:10px 0;font:700 20px var(--display);border:2px solid var(--b);color:var(--ink);background:color-mix(in srgb,var(--b) 18%,var(--surface));border-radius:12px}
+.pf-awl{display:flex;align-items:center;gap:6px;margin:6px 0 0;min-height:44px}.pf-awl svg{width:18px;height:18px}
+
+/* less reading on the race screen: no keyboard numbers or "drag the dot" on the triangle (touch players don't use keys) */
+html.pf-touch #tri-keys,html.pf-touch #tri-mk .t-key,html.pf-touch .tri .kn{display:none}
+.pf-more{margin:8px 0;border-top:1px solid var(--line)}.pf-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--body);color:var(--muted)}.pf-more h2{font-size:16px}
+.pf-intro-w{display:flex;flex-direction:column;align-items:center;min-height:667px;gap:16px;padding-top:40px}.pf-intro-w .pf-main{margin-top:auto;width:100%}
+.pf-more summary::after{content:' \25BE'}
+
+/* the coach stays hidden when the finish card shows (.tut's display:flex beat the hidden attribute: the two overlapped) */
+.tut[hidden]{display:none!important}
+/* the stats' icons (masks defined in freeplay.js from the same paths as the triangle's) */
+#rb-lr .w::before,#rb-lb .w::before,.meter>span:first-child::before{content:'';display:inline-block;width:1.15em;height:1.15em;margin-right:.35em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#rb-lr .w::before{--m:var(--ic-run)}#rb-lb .w::before{--m:var(--ic-build)}
+#rb-lr .w::before,#rb-lb .w::before{width:1.5em;height:1.5em;vertical-align:-.4em}
+.meter.sight>span:first-child::before{--m:var(--ic-sight);background:var(--a)}.meter.height>span:first-child::before{--m:var(--ic-height);background:var(--c)}.meter.max>span:first-child::before{--m:var(--ic-speed);background:var(--b)}
+
+/* tutorial round 1: the triangle aims itself. It stays visible (the lesson is watching the dot) but takes no input, with an "Auto" tag */
+body.tut-auto .tri{position:relative}body.tut-auto .tri::after{content:'AUTO';position:absolute;right:8px;top:6px;font:700 11px var(--mono);letter-spacing:.12em;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:4px}
+#tut-end.r1 .tut-sum,#tut-end.r1 #tut-again{display:none}
+
+
+/* the bar's target: a highlighted third at the end it asks for; anywhere inside counts (no end stop) */
+body.cue-run .rb-goal,body.cue-build .rb-goal{display:block;width:35%;background:color-mix(in srgb,#fff 22%,transparent);border:0}
+body.cue-run .rb-goal{left:auto;right:0;border-left:2px solid #fff}
+body.cue-build .rb-goal{left:0;right:auto;border-right:2px solid #fff}
+@media (prefers-reduced-motion:no-preference){ body.cue-run .rb-goal,body.cue-build .rb-goal{animation:tut-blink 1.1s ease-in-out infinite} }
+
+/* free play: the first-try celebration, the track code, the friend's-code form */
+.pf-oneshot{margin:12px 0 4px;padding:18px 16px;border:3px solid var(--b);border-radius:14px;text-align:center;background:color-mix(in srgb,var(--b) 16%,var(--surface));animation:pf-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.pf-oneshot b{display:block;font:700 46px/1.05 var(--display);color:var(--b);letter-spacing:.02em}
+.pf-oneshot span{display:block;margin-top:6px;font:500 15px var(--body);color:var(--ink)}
+@keyframes pf-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pf-share.pf-brag{min-height:68px;font-size:24px;color:var(--bg);background:var(--b);border-color:var(--b)}
+@media (prefers-reduced-motion:no-preference){ .pf-share.pf-brag{animation:pf-brag 1.4s ease-in-out 3} }
+@keyframes pf-brag{50%{transform:scale(1.04)}}
+.pf-code{margin:8px 0 0;text-align:center;font:500 14px var(--mono);color:var(--muted)}
+.pf-code b{color:var(--ink);font-size:18px;letter-spacing:.08em}
+.pf-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.pf-confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:pf-fall 2.6s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes pf-fall{to{transform:translate(var(--dx),1340px) rotate(var(--r));opacity:.9}}
+.pf-codef{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.pf-codef input{width:100%;min-height:72px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:700 36px var(--mono);letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.pf-codef input:focus{outline:none;border-color:var(--b)}
+.pf-err{margin:0;color:var(--b);font:600 15px var(--body);text-align:center}
+.pf-main .pf-tcode{min-height:54px}
+.pf-main .pf-tcode span{font-size:19px}

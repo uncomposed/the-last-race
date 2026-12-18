@@ -1,0 +1,19 @@
+    <!-- tutorial coach (tutorial.js): one step at a time over the track -->
+    <div class="tut" id="tut" hidden>
+      <div class="tut-top"><span class="tut-dots" id="tut-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="tut-n" id="tut-n"></span><span class="tut-wait" id="tut-wait" hidden>Your move</span><button type="button" class="tut-skip" id="tut-skip">Skip</button></div>
+      <div role="status" aria-live="polite"><p class="tut-h" id="tut-h"></p><p class="tut-p" id="tut-p"></p></div>
+      <ul class="tut-do" id="tut-do"></ul>
+      <div class="tut-bar" id="tut-bar" hidden><i id="tut-fill"></i><b id="tut-mark"></b><span id="tut-lbl"></span></div>
+    </div>
+    <div class="ov" id="tut-end" hidden>
+      <div class="card" role="dialog" aria-labelledby="tut-end-h">
+        <h2 id="tut-end-h">You're ready</h2>
+        <ul class="tut-sum">
+          <li><i class="ts-run" aria-hidden="true"></i><span><b>Run</b> moves you. <b>Build</b> grows your meters.</span></li>
+          <li><i class="ts-s" aria-hidden="true"></i><span><b>Sight</b> shows danger while you can still stop.</span></li>
+          <li><i class="ts-h" aria-hidden="true"></i><span><b>Height</b> gets you over walls.</span></li>
+          <li><i class="ts-m" aria-hidden="true"></i><span><b>Max speed</b> carries you across boxes.</span></li>
+        </ul>
+        <div class="btns"><button class="primary" id="tut-go" type="button">Start your first race</button><button id="tut-again" type="button">Replay tutorial</button></div>
+      </div>
+    </div>

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Astrocade frame check</title>
+<style>html,body{margin:0;height:100%;background:#222;display:grid;place-items:center;overflow:hidden}
+iframe{width:720px;height:1280px;border:0;transform-origin:center;background:#fff}</style></head>
+<body><iframe id="f" sandbox="allow-scripts allow-pointer-lock"></iframe>
+<script>
+var f=document.getElementById('f'); f.src='frame.html'+location.search;
+function fit(){ var s=Math.min(innerWidth/720,innerHeight/1280); f.style.transform='scale('+s+')'; } addEventListener('resize',fit); fit();
+</script></body></html>
