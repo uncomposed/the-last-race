@@ -220,3 +220,4 @@ body.cue-half .rb-goal{display:block;left:30%;width:35%;background:color-mix(in 
 html.pf-astro #rc-cv{height:150px}
 html.pf-astro .rc-line{font-size:14px;min-height:3em}
 .pf-share{width:100%;min-height:56px;margin:10px 0;font:700 20px var(--display);border:2px solid var(--b);color:var(--ink);background:color-mix(in srgb,var(--b) 18%,var(--surface));border-radius:12px}
+.pf-awl{display:flex;align-items:center;gap:6px;margin:6px 0 0;min-height:44px}.pf-awl svg{width:18px;height:18px}

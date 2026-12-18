@@ -116,6 +116,9 @@ function about() {
 // after every debrief: a win the player chose to post updates the board
 function after(R, won) {
   if (won && store.getItem(OPT) === '1' && L()) { try { const p = L().addPlayerScoreToLeaderboard(wins()); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  // awards you haven't earned live on the Awards screen, not on the end card: one quiet link to it
+  const btns0 = document.querySelector('#gm .gm-btns');
+  if (btns0 && !document.querySelector('#gm .pf-awl')) { const a = document.createElement('button'); a.type = 'button'; a.className = 'gm-link pf-awl'; a.setAttribute('data-gm', 'awards'); a.innerHTML = ICON.awards + '<span>' + esc(X().achLabel()) + ' · see all</span>'; btns0.parentNode.insertBefore(a, btns0); }
   // a won campaign map or daily offers a share card (Astrocade's share sheet; older apps lack lib.share)
   last = {mode: R.mode, won, t: X().raceT(), title: R.map && R.map.title, date: R.date, act: R.map && R.map.act, slot: R.map && R.map.slot};
   if (won && (R.mode === 'camp' || R.mode === 'daily') && L() && L().share) {
