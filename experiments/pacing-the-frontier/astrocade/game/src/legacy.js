@@ -3459,19 +3459,21 @@ function lblEnd(VW,U){
   q.sort(function(p,r){ return r.lab-p.lab; });  /* stable: your name 2, rivals' names 1, the rest in drawn order */
   ctx.save(); ctx.textAlign='left'; ctx.lineJoin='round'; ctx.lineWidth=3*U; ctx.strokeStyle=COL.surface;
   for(i=0;i<q.length;i++){
-    a=q[i]; ctx.font=a.font; w=ctx.measureText(a.s).width;
+    a=q[i]; ctx.font=a.font; w=ctx.measureText(a.s).width; var tw=w; if(a.pips){ w+=4/Z+a.pips.n*7/Z; }
     if(w>VW-4*U&&a.s.lastIndexOf(' \u00b7 ')>0){ a.s=a.s.slice(0,a.s.lastIndexOf(' \u00b7 ')); w=ctx.measureText(a.s).width; }  /* too wide for the screen: drop the last part, which the box's own label repeats */
     x=a.ta==='right'?a.x-w:a.ta==='center'?a.x-w/2:a.x;
     if(x>VW||x+w<0){ continue; }  /* off screen: nothing to draw */
     if(a.s.length>1){ x=Math.max(2*U,Math.min(x,VW-w-2*U)); }
     y=a.y;
-    if(a.s.length>1&&a.lab!==2){  /* the slot it had last frame first, so a label whose numbers change does not hop between slots */
+    if(a.s.length>1&&a.lab<2){  /* the slot it had last frame first, so a label whose numbers change does not hop between slots */
       var key=a.s.replace(/[0-9.]+/g,'#'),kk=0,pk; seen[key]=(seen[key]||0)+1; key+='|'+seen[key]; pk=lblPrev[key];  /* two boxes with the same words keep their own slots */
       if(pk!==undefined&&a.y+pk*LH>=top&&a.y+pk*LH<=bot&&free(x,a.y+pk*LH,w)){ kk=pk; }
       else { for(j=0;j<14;j++){ k=(j%2?1:-1)*Math.ceil(j/2); t=a.y+k*LH; if(t>=top&&t<=bot&&free(x,t,w)){ kk=k; break; } } }
       y=a.y+kk*LH; lblPrev[key]=kk; }
     done.push({x:x,y:y,w:w});
     ctx.globalAlpha=a.al; ctx.strokeText(a.s,x,y); ctx.fillStyle=a.fill; ctx.fillText(a.s,x,y);
+    if(a.pips){ for(var si=0;si<a.pips.n;si++){ var pxs=x+tw+4/Z+si*7/Z,pys=y-6/Z;
+      if(si<a.pips.s){ ctx.fillStyle=COL.danger; ctx.fillRect(pxs,pys,5/Z,5/Z); } else { ctx.save(); ctx.strokeStyle=COL.muted; ctx.lineWidth=1/Z; ctx.strokeRect(pxs+0.5/Z,pys+0.5/Z,4/Z,4/Z); ctx.restore(); } } }
   }
   ctx.restore();
 }
@@ -3507,9 +3509,9 @@ function drawLab(l,cam,VW,FW,isHuman,idx){
   else { drawCritter(l,sx,y,h); }
   ctx.fillStyle=COL.ink; ctx.font=FW;
   var ly=y-(l.kind==='gambler'?13:9)-(idx%2)*12,lt=l.dissolved?'dissolved':(l.out?'out':l.name),lx=CM?Math.max(sx-2,4/Z):sx-2;  /* phones: names stay on screen */
-  lblLab=isHuman?2:1; ctx.fillText(lt,lx,ly); lblLab=0;
+  lblLab=isHuman?2:1; ctx.fillText(lt,lx,ly); lblLab=0; if(lblQ&&strikesOf(l)){ lblQ[lblQ.length-1].pips={n:strikesOf(l),s:l.strikes}; }
   /* strike pips beside the name: filled for each strike, hollow for those left */
-  if(strikesOf(l)){
+  if(strikesOf(l)&&!lblQ){
     var pw=5/Z,px0=lx+ctx.measureText(lt).width+4/Z;
     for(var si=0;si<strikesOf(l);si++){
       var pxs=px0+si*(pw+2/Z),pys=ly-pw-1/Z;
@@ -3578,7 +3580,7 @@ function draw(){
     var glx=clamp(gb0.x-cam+C.BW/2-gtw/2,4*U,VW-gtw-4*U),gly=GY-gb0.h-34*U;
     ctx.fillStyle=COL.surface; ctx.globalAlpha=0.92; ctx.fillRect(glx,gly,gtw,20*U); ctx.globalAlpha=1;
     ctx.strokeStyle=COL.ink; ctx.lineWidth=(1/Z)*1; ctx.strokeRect(glx+0.5*U,gly+0.5*U,gtw-U,19*U);
-    ctx.fillStyle=COL.ink; ctx.fillText(gl,glx+7*U,gly+14*U);
+    ctx.fillStyle=COL.ink; lblLab=3; ctx.fillText(gl,glx+7*U,gly+14*U); lblLab=0;
     ctx.beginPath(); ctx.moveTo(gb0.x-cam+C.BW/2,gly+20*U); ctx.lineTo(gb0.x-cam+C.BW/2,GY-gb0.h-3*U); ctx.stroke();
   }
   // gaps and towers

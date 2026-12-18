@@ -149,6 +149,14 @@ code = repN(code, "'<div class=\"gm-btns\"><button class=\"primary\" type=\"butt
   "'<div class=\"gm-btns\"><button class=\"primary\" type=\"button\" data-pf=\"free\">Free play</button><button type=\"button\" data-gm=\"camp\">Maps</button><button type=\"button\" data-gm=\"daily\">Daily</button></div>'+GM_FOOT);");
 // a stopped lab's wall is its reach plus one, not its height (Cole, 2026-12-18): a rival as tall as you can no longer hop it and fall in; only a taller one clears it, barely
 code = repN(code, "  var hh=Math.floor(heightOf(l)+1e-6),i,m,first=l.stopG!==l.gi;\n  if(hh<8){return;}", "  var hh=Math.floor(heightOf(l)+1e-6),i,m,first=l.stopG!==l.gi;\n  if(hh<8){return;}\n  hh+=C.JUMP+1;");
+// the gate's boxed label: its text is pinned inside its box (Cole's screenshot, 2026-12-18: the label solver moved the words a slot down and left the box empty)
+code = repN(code, "ctx.fillStyle=COL.ink; ctx.fillText(gl,glx+7*U,gly+14*U);", "ctx.fillStyle=COL.ink; lblLab=3; ctx.fillText(gl,glx+7*U,gly+14*U); lblLab=0;");
+code = repN(code, "if(a.s.length>1&&a.lab!==2){", "if(a.s.length>1&&a.lab<2){");
+// strike pips ride with their name: when the label solver moves a name to dodge another, its pips go with it (they were left behind)
+code = repN(code, "  lblLab=isHuman?2:1; ctx.fillText(lt,lx,ly); lblLab=0;\n", "  lblLab=isHuman?2:1; ctx.fillText(lt,lx,ly); lblLab=0; if(lblQ&&strikesOf(l)){ lblQ[lblQ.length-1].pips={n:strikesOf(l),s:l.strikes}; }\n");
+code = repN(code, "  if(strikesOf(l)){\n    var pw=5/Z,px0=lx+ctx.measureText(lt).width+4/Z;", "  if(strikesOf(l)&&!lblQ){\n    var pw=5/Z,px0=lx+ctx.measureText(lt).width+4/Z;");
+code = repN(code, "    a=q[i]; ctx.font=a.font; w=ctx.measureText(a.s).width;\n", "    a=q[i]; ctx.font=a.font; w=ctx.measureText(a.s).width; var tw=w; if(a.pips){ w+=4/Z+a.pips.n*7/Z; }\n");
+code = repN(code, "    ctx.globalAlpha=a.al; ctx.strokeText(a.s,x,y); ctx.fillStyle=a.fill; ctx.fillText(a.s,x,y);\n", "    ctx.globalAlpha=a.al; ctx.strokeText(a.s,x,y); ctx.fillStyle=a.fill; ctx.fillText(a.s,x,y);\n    if(a.pips){ for(var si=0;si<a.pips.n;si++){ var pxs=x+tw+4/Z+si*7/Z,pys=y-6/Z;\n      if(si<a.pips.s){ ctx.fillStyle=COL.danger; ctx.fillRect(pxs,pys,5/Z,5/Z); } else { ctx.save(); ctx.strokeStyle=COL.muted; ctx.lineWidth=1/Z; ctx.strokeRect(pxs+0.5/Z,pys+0.5/Z,4/Z,4/Z); ctx.restore(); } } }\n");
 // the debrief and the win feed Astrocade's board and the shell's own screens
 code = repN(code, "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n", "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n  PFP.after(R,won);\n");
 code = repN(code, "function gmStart(){", "function gmStart(){ if(PFP.start){ return PFP.start(); }\n}\nfunction gmStartOld(){");
