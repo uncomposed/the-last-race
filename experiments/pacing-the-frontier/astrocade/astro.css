@@ -1,0 +1,114 @@
+/* ===== Astrocade frame: the page is a 400 x 711 phone scaled 1.8x into the 720 x 1280 frame ===== */
+html.pf-astro,html.pf-astro body{margin:0;padding:0;width:720px;height:1280px;overflow:hidden;background:var(--bg)}
+#pf-root{position:absolute;left:0;top:0;width:400px;height:711.12px;transform:scale(1.8);transform-origin:0 0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+#pf-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding:8px 8px 16px;box-sizing:border-box;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#pf-root .gm{position:absolute}
+/* edit mode: the game shows, nothing plays */
+.pf-edit{position:absolute;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 24px;background:color-mix(in srgb,var(--bg) 35%,transparent);cursor:not-allowed}
+.pf-edit div{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font:14px/1.35 var(--body);text-align:center}
+.pf-edit b{font:700 18px var(--display)}
+
+/* ===== play screen: track on top, every control in one screen below it, no scrolling ===== */
+html.pf-astro #flow{width:100%;height:100%}
+html.pf-astro .wrap{height:100%;gap:8px;max-width:none}
+html.pf-astro .stage{flex:1 1 auto;min-height:0;display:flex}
+html.pf-astro #cv{aspect-ratio:auto;width:100%;height:100%}
+html.pf-astro .wrap>.panel:not(.pace){display:none}  /* the meters are drawn on the track's HUD */
+html.pf-astro .panel.pace{margin-top:auto;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:8px;
+  grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back jump jump jump jump fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
+html.pf-astro body.chill .panel.pace{grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back back back fwd fwd fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
+html.pf-astro .pace .btns label[for=auto]{flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:11px;min-height:54px;padding:0;line-height:1.1;text-align:center}
+html.pf-astro #tri{height:156px}
+html.pf-astro .panel.pace button{min-height:54px}
+html.pf-astro #btn-back,html.pf-astro #btn-fwd{min-height:60px;font-size:17px}
+
+/* ===== game screens ===== */
+html.pf-astro .gm{padding:20px 16px 24px}
+html.pf-astro .gm-in{min-height:100%}
+html.pf-astro .gm-btns button{min-height:54px}
+
+/* ===== start card ===== */
+.pf-start{display:flex;flex-direction:column;min-height:667px;gap:0}
+.pf-start .eyebrow{margin-top:18px}
+.pf-logo{font:700 46px/1 var(--display)!important;letter-spacing:.01em;margin:6px 0 2px!important}
+.pf-tag{font:500 15px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.pf-line{margin-top:14px;font-size:17px;line-height:1.4;max-width:30ch}
+.pf-main{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:18px}
+.pf-main button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:64px;padding:0 20px;border-radius:12px;text-align:left}
+.pf-main button span{font:700 22px var(--display)}
+.pf-main button small{font:500 13px var(--mono);opacity:.8;text-align:right}
+.pf-main .pf-play{min-height:76px}
+.pf-main .pf-play span{font-size:28px}
+.pf-icons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.pf-icons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;min-width:0;padding:6px 2px;border-radius:12px}
+.pf-icons svg{width:24px;height:24px}
+.pf-icons span{font:500 11px var(--mono);white-space:nowrap}
+.pf-snd .x{display:none}
+.pf-snd[aria-pressed="false"] .x{display:inline}
+.pf-snd[aria-pressed="false"] .w{display:none}
+
+/* the hero: four labs racing over a track with boxes, drawn in the game's own colours (decoration only) */
+.pf-hero{height:170px;margin:0 -16px;overflow:hidden;position:relative;border-bottom:1px solid var(--line);
+  background:linear-gradient(to bottom,transparent 0 60%,color-mix(in srgb,var(--surface) 70%,transparent))}
+.pfh-track{position:absolute;inset:0}
+.pfh-track::after{content:'';position:absolute;left:0;right:0;bottom:24px;height:2px;background:var(--muted);opacity:.7}
+.pfh-lab{position:absolute;bottom:26px;left:-30px;width:16px;height:16px;border-radius:3px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.pfh-lab::before{content:'';position:absolute;top:4px;left:3px;width:3px;height:3px;background:var(--bg);box-shadow:7px 0 0 var(--bg)}
+.pfh-lab.l0{background:var(--a);width:20px;height:20px;outline:2px solid var(--ink);outline-offset:2px}
+.pfh-lab.l1{background:var(--b)}
+.pfh-lab.l2{background:var(--c)}
+.pfh-lab.l3{background:var(--d)}
+.pfh-box{position:absolute;z-index:1;bottom:0;width:34px;height:26px;background:var(--bg);border:2px dashed var(--muted);border-top:0;border-bottom:0;box-sizing:border-box}
+.pfh-box.b1{left:38%}
+.pfh-box.b2{left:72%}
+.pfh-flag{position:absolute;right:16px;bottom:26px;width:3px;height:46px;background:var(--ink)}
+.pfh-flag::after{content:'';position:absolute;left:3px;top:0;width:18px;height:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,var(--bg) 4px 8px)}
+@media (prefers-reduced-motion:no-preference){
+  .pfh-lab{animation:pfh-run 7s linear infinite}
+  .pfh-lab.l0{animation-duration:6.2s;animation-delay:-1.4s}
+  .pfh-lab.l1{animation-duration:5.4s;animation-delay:-3.1s}
+  .pfh-lab.l2{animation-duration:7.6s;animation-delay:-.6s}
+  .pfh-lab.l3{animation-duration:6.8s;animation-delay:-4.4s}
+}
+@media (prefers-reduced-motion:reduce){ .pfh-lab.l0{left:20%} .pfh-lab.l1{left:30%} .pfh-lab.l2{left:55%} .pfh-lab.l3{left:62%} }
+@keyframes pfh-run{
+  0%{transform:translate(0,0)} 37%{transform:translate(171px,0)} 41.5%{transform:translate(191px,-30px)} 46%{transform:translate(211px,0)}
+  67%{transform:translate(307px,0)} 71%{transform:translate(327px,-30px)} 75%{transform:translate(347px,0)} 100%{transform:translate(460px,0)}
+}
+
+
+/* ===== leaderboard and about ===== */
+.pf-me{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pf-me span{font:500 14px var(--mono);color:var(--muted)}
+.pf-me b{font:700 30px var(--display);margin-right:auto}
+.pf-me em{font:500 14px var(--mono);font-style:normal}
+.pf-me button{min-height:52px;padding:0 18px}
+.pf-lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pf-lb li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;background:var(--surface);font:500 15px var(--body)}
+.pf-lb li b{font:700 18px var(--mono)}
+.pf-lb .pf-rk{width:22px;font:500 13px var(--mono);color:var(--muted);text-align:right}
+.pf-lb .pf-nm{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-lb .pf-wait{justify-content:center;color:var(--muted);font:500 13px var(--mono)}
+.pf-read{margin:0;padding-left:18px}
+.pf-read small{display:block;font:400 12px var(--mono);color:var(--muted)}
+
+/* ===== game screens: one column, actions in a bar at the bottom of the screen (the thumb's reach) ===== */
+#pf-root,#pf-root *{scrollbar-width:none}
+#pf-root ::-webkit-scrollbar{display:none}
+html.pf-astro .gm{padding:22px 16px 0}
+html.pf-astro .gm-in{min-height:100%;gap:12px}
+html.pf-astro .gm-in>h1:first-child,html.pf-astro .gm-in>.eyebrow:first-child{margin-top:4px}
+html.pf-astro .gm-btns{position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:12px 16px 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;
+  background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
+html.pf-astro .gm-btns button{min-height:58px;border-radius:12px;font:600 16px var(--body)}
+html.pf-astro .gm-link{align-self:center;min-height:48px;padding:0 16px}
+html.pf-astro .gm-map{min-height:56px;border-radius:10px;font-size:16px}
+html.pf-astro .gm-act h2{font-size:18px}
+/* how to play: each rule a card */
+html.pf-astro .gm-help{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+html.pf-astro .gm-help li{padding:10px 12px;border-radius:10px;background:var(--surface);border-left:4px solid var(--a);font-size:14.5px;line-height:1.4}
+html.pf-astro .gm-help li:nth-child(2){border-left-color:var(--c)}
+html.pf-astro .gm-help li:nth-child(3){border-left-color:var(--b)}
+html.pf-astro .gm-help li:nth-child(n+5){border-left-color:var(--d)}
+html.pf-astro .gm-help b{font:700 15.5px var(--body);margin-bottom:2px}
+html.pf-astro .gm-help em{font:500 12.5px var(--mono);margin-top:4px}

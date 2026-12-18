@@ -1,0 +1,120 @@
+// The Astrocade screens around the shipped game: the start card, the leaderboard, About, and edit mode.
+// The game's own screens (campaign list, daily card, how to play, debrief, awards) are unchanged and reached from here.
+// The board is Astrocade's one native board, and it counts wins: campaign maps won plus days the daily was won.
+// Private by default: a player is on the board only after pressing Post once; after that a new win updates it.
+import {PFP, store, flush} from './platform.js';
+
+const OPT = 'pf-astro-board';
+const X = () => PFP.X;
+const esc = s => X().gmEsc(s);
+const L = () => window.lib || null;
+
+export function wins() {
+  const GS = X().GS(); let n = 0;
+  for (const k of Object.keys(GS.won || {})) if (GS.won[k]) n++;
+  for (const d of Object.keys(GS.days || {})) if (GS.days[d] && GS.days[d].won) n++;
+  return n;
+}
+const mapsWon = () => { const GS = X().GS(); return GS.prog[0] + GS.prog[1] + GS.prog[2]; };
+
+function muted() { const b = document.getElementById('btn-mute'); return b && b.getAttribute('aria-pressed') === 'false'; }
+const ICON = {
+  help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor"/></svg>',
+  board: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V8h4v12M15 20v-9h4v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  awards: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10M12 13v4M8 21h8M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>',
+  snd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M15.5 8.5c1.6 2 1.6 5 0 7M18.5 6c3 3.4 3 8.6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M15.5 9l5 6M20.5 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+};
+
+// the start card: the name, one line, one big action, and a row of icons for everything else (Astrocade: layered screens, little text)
+function start() {
+  const GS = X().GS(), any = mapsWon() > 0, D = X().gmDailyOf(X().gmToday()), d = GS.days[D.date];
+  let next = '';
+  for (let a = 1; a <= 3 && !next; a++) { const p = GS.prog[a - 1]; if (p < 3) next = 'Act ' + a + ' · Map ' + (p + 1); }
+  const lanes = [0, 1, 2, 3].map(i => '<i class="pfh-lab l' + i + '"></i>').join('');
+  X().gmShow(
+    '<div class="pf-start">' +
+    '<div class="pf-hero" aria-hidden="true"><div class="pfh-track">' + lanes + '<b class="pfh-box b1"></b><b class="pfh-box b2"></b><b class="pfh-flag"></b></div></div>' +
+    '<p class="eyebrow">A game about an AI race</p><h1 class="gm-logo pf-logo">The Last Race</h1><p class="pf-tag">Pacing the Frontier</p>' +
+    '<p class="pf-line">Get there first. Stay in the race. Don\'t end it for everyone.</p>' +
+    '<div class="pf-main">' +
+    '<button class="primary pf-play" type="button" data-gm="camp"><span>' + (any ? (GS.end ? 'Replay a map' : 'Continue') : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>' +
+    '<button class="pf-daily" type="button" data-gm="daily"><span>Daily</span><small>' + (d && d.won ? 'Won today · ' + d.best.toFixed(1) + ' s' : esc(D.map.title)) + '</small></button>' +
+    '</div>' +
+    '<nav class="pf-icons">' +
+    '<button type="button" data-gm="help">' + ICON.help + '<span>How to</span></button>' +
+    '<button type="button" data-pf="board">' + ICON.board + '<span>Board</span></button>' +
+    '<button type="button" data-gm="awards">' + ICON.awards + '<span>' + esc(X().achLabel().replace(/^Awards /, '')) + '</span></button>' +
+    '<button type="button" data-pf="about">' + ICON.about + '<span>About</span></button>' +
+    '<button type="button" data-pf="snd" class="pf-snd" aria-pressed="' + (muted() ? 'false' : 'true') + '">' + ICON.snd + '<span>' + (muted() ? 'Off' : 'Sound') + '</span></button>' +
+    '</nav></div>');
+}
+
+async function board() {
+  const n = wins(), opted = store.getItem(OPT) === '1';
+  X().gmShow('<p class="eyebrow">Leaderboard</p><h1>Wins</h1><p class="gm-sub">Campaign maps won, plus days you won the daily.</p>' +
+    '<div class="pf-me"><span>You</span><b>' + n + '</b>' + (opted ? '<em id="pf-rank">On the board</em>' : n ? '<button type="button" class="primary" data-pf="post">Post my wins</button>' : '<em>Win a map to post</em>') + '</div>' +
+    '<ol class="pf-lb" id="pf-lb"><li class="pf-wait">Loading</li></ol>' +
+    '<p class="gm-sub">' + (opted ? 'New wins update your entry.' : 'You are not on the board until you post. Your Astrocade name shows beside your wins.') + '</p>' +
+    '<div class="gm-btns"><button type="button" data-gm="home">Back</button></div>');
+  let r = null;
+  try { r = L() && await L().getTopNEntriesFromLeaderboard(10); } catch (e) { r = null; }
+  fill(r);
+}
+function fill(r) {
+  const ol = document.getElementById('pf-lb'); if (!ol) return;
+  const es = r && Array.isArray(r.entries) ? r.entries : null;
+  if (!es) { ol.innerHTML = '<li class="pf-wait">The board did not load. Try again later.</li>'; return; }
+  if (!es.length) { ol.innerHTML = '<li class="pf-wait">Nobody has posted yet.</li>'; return; }
+  ol.innerHTML = es.map((e, i) => '<li><span class="pf-rk">' + (i + 1) + '</span><span class="pf-nm">' + esc(e.username || 'Player') + '</span><b>' + Number(e.score) + '</b></li>').join('');
+  const rk = document.getElementById('pf-rank'); if (rk && typeof r.userRank === 'number') rk.textContent = 'Rank ' + r.userRank;
+}
+async function post() {
+  store.setItem(OPT, '1'); flush();
+  const btn = document.querySelector('[data-pf="post"]'); if (btn) { btn.disabled = true; btn.textContent = 'Posting'; }
+  let r = null;
+  try { r = await L().addPlayerScoreToLeaderboard(wins(), 10); } catch (e) { r = null; }
+  if (!r) { if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } store.removeItem(OPT); return; }
+  board();
+}
+
+function about() {
+  X().gmShow('<p class="eyebrow">About</p><h1>A cartoon of an AI race</h1>' +
+    '<p>You run one of four AI labs racing to the finish. Running moves you; building grows your sight, height and top speed. Fall into a box and the dice roll, and a bad roll ends the world for every lab.</p>' +
+    '<h2>What it does not show</h2><p>It is made for intuition. It is not evidence and it is not a prediction. The maps and rivals were made by hand, every number is a game convention, and the dice are only dice.</p>' +
+    '<h2>Further reading</h2><ul class="pf-read"><li>AI 2027 <small>ai-2027.com</small></li><li>AI 2040: Plan A <small>ai-2040.com</small></li><li>80,000 Hours on risks from AI <small>80000hours.org</small></li></ul>' +
+    '<p class="gm-sub">Source, Apache-2.0: github.com/uncomposed/the-last-race</p>' +
+    '<div class="gm-btns"><button type="button" class="primary" data-gm="home">Back</button></div>');
+}
+
+// after every debrief: a win the player chose to post updates the board
+function after(R, won) {
+  if (won && store.getItem(OPT) === '1' && L()) { try { const p = L().addPlayerScoreToLeaderboard(wins()); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+
+let EDIT = null, keyBlock = null;
+export function setMode(mode) {
+  const on = mode === 'edit';
+  if (on && !EDIT) {
+    EDIT = document.createElement('div'); EDIT.className = 'pf-edit';
+    EDIT.innerHTML = '<div><b>Edit mode</b><span>The race runs in Play mode. This game has no settings to edit.</span></div>';
+    PFP.root().appendChild(EDIT);
+    keyBlock = e => { e.stopImmediatePropagation(); };
+    window.addEventListener('keydown', keyBlock, true); window.addEventListener('keyup', keyBlock, true);
+  } else if (!on && EDIT) {
+    EDIT.remove(); EDIT = null;
+    window.removeEventListener('keydown', keyBlock, true); window.removeEventListener('keyup', keyBlock, true);
+  }
+}
+
+export function installShell() {
+  PFP.start = start;
+  PFP.after = after;
+  PFP.root().addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pf]'); if (!b || b.disabled) return;
+    const a = b.getAttribute('data-pf');
+    try { X().snd.unlock(); } catch (er) {}
+    if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
+    else if (a === 'snd') { const m = document.getElementById('btn-mute'); if (m) m.click(); start(); }
+  });
+}
