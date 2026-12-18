@@ -2,6 +2,9 @@
 (function(){
   var state=null,board=[{username:'ada',score:7},{username:'lin',score:3}];
   window.__pf={get state(){return state;}};
+  // ?save=end starts with the campaign finished and the tutorial done; ?save=m1 with only the tutorial done (local checks)
+  var sv=(/[?&]save=(\w+)/.exec(location.search)||[])[1];
+  if(sv){ state={v:1,kv:{'pf-tut-done':'2026-12-18','pf-game-v1':JSON.stringify(sv==='end'?{v:1,help:true,prog:[3,3,3],won:{},end:true,days:{}}:{v:1,help:true,prog:[0,0,0],won:{},end:false,days:{}})}}; }
   window.lib={
     log:function(m){console.log('[lib]',m);},
     getAsset:function(){return undefined;},

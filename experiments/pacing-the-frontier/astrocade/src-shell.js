@@ -61,7 +61,10 @@ function start() {
     '<p class="eyebrow">A game about an AI race</p><h1 class="gm-logo pf-logo">The Last Race</h1><p class="pf-tag">Pacing the Frontier</p>' +
     '<p class="pf-line">Get there first. Stay in the race. Don\'t end it for everyone.</p>' +
     '<div class="pf-main">' +
-    '<button class="primary pf-play" type="button" data-pf="' + (GS.end ? 'maps' : 'play') + '"><span>' + (any ? (GS.end ? 'Replay a map' : 'Continue') : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>' +
+    (GS.end
+      ? '<button class="primary pf-play" type="button" data-pf="free"><span>Free play</span><small>A new track each race' + (GS.free ? ' · ' + GS.free + ' won' : '') + '</small></button>' +
+        '<button type="button" data-pf="maps"><span>Campaign</span><small>Replay a map</small></button>'
+      : '<button class="primary pf-play" type="button" data-pf="play"><span>' + (any ? 'Continue' : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>') +
     '<button class="pf-daily" type="button" data-gm="daily"><span>Daily</span><small>' + (d && d.won ? 'Won today · ' + d.best.toFixed(1) + ' s' : esc(D.map.title)) + '</small></button>' +
     '</div>' +
     '<nav class="pf-icons">' +
@@ -113,6 +116,58 @@ function about() {
 // after every debrief: a win the player chose to post updates the board
 function after(R, won) {
   if (won && store.getItem(OPT) === '1' && L()) { try { const p = L().addPlayerScoreToLeaderboard(wins()); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  // a won campaign map or daily offers a share card (Astrocade's share sheet; older apps lack lib.share)
+  last = {mode: R.mode, won, t: X().raceT(), title: R.map && R.map.title, date: R.date, act: R.map && R.map.act, slot: R.map && R.map.slot};
+  if (won && (R.mode === 'camp' || R.mode === 'daily') && L() && L().share) {
+    const btns = document.querySelector('#gm .gm-btns');
+    if (btns && !document.querySelector('#gm .pf-share')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pf-share'; b.setAttribute('data-pf', 'share'); b.textContent = 'Share'; btns.parentNode.insertBefore(b, btns); }
+  }
+}
+
+// ---- the share card: 720 x 1080, the preview's PLAY button covers x 79-641, y 940-1041, so nothing goes there
+let last = null;
+function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function shareCard() {
+  const GS = X().GS(), c = document.createElement('canvas'); c.width = 720; c.height = 1080;
+  const g = c.getContext('2d'), ink = cssv('--ink') || '#E8ECF2', mute = cssv('--muted') || '#93A0B2', a = cssv('--a') || '#3CC3C5', b = cssv('--b') || '#F0A04B';
+  const D = "'Pixelify Sans','Courier New',monospace", B = "'Instrument Sans',system-ui,sans-serif", M = "'IBM Plex Mono',monospace";
+  g.fillStyle = cssv('--bg') || '#0E1218'; g.fillRect(0, 0, 720, 1080);
+  g.strokeStyle = cssv('--line') || '#2B3442'; g.lineWidth = 2; for (let x = -1080; x < 720; x += 36) { g.globalAlpha = .25; g.beginPath(); g.moveTo(x, 1080); g.lineTo(x + 1080, 0); g.stroke(); } g.globalAlpha = 1;
+  g.textAlign = 'center'; g.fillStyle = mute; g.font = '500 26px ' + M; g.fillText('THE LAST RACE · PACING THE FRONTIER', 360, 90);
+  let head, big, sub, foot = '';
+  if (last && last.mode === 'daily') {
+    const d = GS.days[last.date] || {};
+    head = 'Daily · ' + last.date; big = (d.best || last.t).toFixed(1) + ' s';
+    sub = 'Won on try ' + (d.tries || 1) + ' · ' + (last.title || ''); foot = 'Same map, same dice for everyone today.';
+  } else {
+    const n = GS.prog[0] + GS.prog[1] + GS.prog[2];
+    head = 'Campaign'; big = n + ' of 9'; sub = GS.end ? 'Every map won. The race is over.' : 'maps won · just won ' + (last && last.title ? last.title : '');
+    for (let i = 0; i < 9; i++) {  // nine squares, one per map, in three acts
+      const won = GS.prog[Math.floor(i / 3)] > i % 3, x = 360 - 4.5 * 64 + i * 64 + Math.floor(i / 3) * 12 - 12;
+      g.fillStyle = won ? a : 'transparent'; g.strokeStyle = won ? a : mute; g.lineWidth = 4;
+      g.fillRect(x, 560, 48, 48); g.strokeRect(x, 560, 48, 48);
+    }
+    foot = 'Get there first. Stay in the race. Don\'t end it for everyone.';
+  }
+  g.fillStyle = b; g.font = '700 46px ' + D; g.fillText(head, 360, 260);
+  g.fillStyle = ink; g.font = '700 150px ' + D; g.fillText(big, 360, 440);
+  g.fillStyle = ink; g.font = '600 34px ' + B; wrap(g, sub, 360, 520, 600, 42);
+  g.fillStyle = mute; g.font = '400 28px ' + B; wrap(g, foot, 360, 740, 600, 38);
+  // four little labs on a track, the game's mark
+  g.fillStyle = mute; g.fillRect(90, 880, 540, 4);
+  [a, b, cssv('--c') || '#A58BEE', cssv('--d') || '#F2708F'].forEach((col, i) => { g.fillStyle = col; g.fillRect(150 + i * 120, 840, 36, 36); });
+  return c;
+}
+function wrap(g, t, x, y, w, lh) { const ws = String(t || '').split(' '); let line = ''; for (const word of ws) { const tl = line ? line + ' ' + word : word; if (g.measureText(tl).width > w && line) { g.fillText(line, x, y); y += lh; line = word; } else line = tl; } if (line) g.fillText(line, x, y); }
+async function share() {
+  if (!L() || !L().share) return;
+  const GS = X().GS(), n = GS.prog[0] + GS.prog[1] + GS.prog[2], daily = last && last.mode === 'daily';
+  const d = daily ? GS.days[last.date] || {} : null;
+  try {
+    await L().share({image: shareCard(), title: daily ? 'I won today\'s daily in ' + (d.best || last.t).toFixed(1) + ' s' : 'I won ' + n + ' of 9 maps',
+      description: 'A race between AI labs: get there first, stay in the race, don\'t end it for everyone.',
+      text: daily ? 'Daily ' + last.date + ': ' + (d.best || last.t).toFixed(1) + ' s on try ' + (d.tries || 1) + '. Beat it?' : 'The Last Race: ' + n + ' of 9 maps won. Can you finish it?'});
+  } catch (e) {}
 }
 
 let EDIT = null, keyBlock = null;
@@ -138,6 +193,8 @@ export function installShell() {
     const a = b.getAttribute('data-pf');
     try { X().snd.unlock(); } catch (er) {}
     if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
+    else if (a === 'free' || a === 'freenext') X().freeRace(); else if (a === 'freeagain') X().freeRace(X().race().seed);
+    else if (a === 'share') share();
     else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') tour(); else if (a === 'tut') tut();
     else if (a === 'skip') { clearTimeout(tourT); store.setItem('pf-tut-done', 'skipped'); const GS = X().GS(); GS.help = true; X().gmSave(); play(); }
     else if (a === 'snd') { const m = document.getElementById('btn-mute'); if (m) m.click(); start(); }

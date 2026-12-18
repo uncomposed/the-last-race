@@ -61,7 +61,7 @@ code = repN(code, "    ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx
   "      ctx.fillStyle=COL.muted; ctx.font=(11/Z).toFixed(2)+'px \"IBM Plex Mono\",monospace'; ctx.textAlign='left'; ctx.fillText('fog',fx0+12*U,GY-12*U);\n" +
   "      if(TUT.fogQ&&!knowsGap(tgt,0)){ var qx=Math.min(G.gaps[0].x-cam+G.gaps[0].W/2,(fx0+VW)/2); ctx.fillStyle=COL.ink; ctx.globalAlpha=0.85; ctx.font='700 '+(34/Z).toFixed(1)+'px \\\"Pixelify Sans\\\",monospace'; ctx.textAlign='center'; ctx.fillText('?',qx,GY-10*U); ctx.globalAlpha=1; } }\n");
 code = repN(code, "    if(G!==hG){ hG=G; began=false;", "    if(TUT.on){ hG=G; if(cur){ hide(); } q=[]; requestAnimationFrame(tick); return; }  /* the tutorial coaches instead, and owns the cues */\n    if(G!==hG){ hG=G; began=false;");
-code = repN(code, "gmBoot();\n", readFileSync(join(HERE, 'tutorial.js'), 'utf8') + "\nPFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go});\ngmBoot();\n");
+code = repN(code, "gmBoot();\n", readFileSync(join(HERE, 'tutorial.js'), 'utf8') + readFileSync(join(HERE, 'freeplay.js'), 'utf8') + "\nPFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go,freeRace:freeRace,race:function(){ return RACE; },raceT:function(){ return G.t; }});\ngmBoot();\n");
 // the track canvas re-measures whenever its box changes (Astrocade's frame and the play layout settle after boot, with no window resize): else its buffer stretches
 code = repN(code, "fitCanvas();\nwindow.addEventListener('resize',fitCanvas);", "fitCanvas();\nwindow.addEventListener('resize',fitCanvas);\nif(window.ResizeObserver){ new ResizeObserver(function(){ if(Math.round(cv.clientWidth)!==Math.round(W)||Math.round(cv.clientHeight)!==Math.round(H)){ fitCanvas(); } }).observe(cv); }");
 // the shoulders: the whole triangle panel is a trackpad, not only the triangle. A drag anywhere beside it moves the dot by the drag (Cole, 2026-12-18)
@@ -108,6 +108,13 @@ code = repN(code, "$('pace').addEventListener('pointerup',function(){this.blur()
   box.addEventListener('pointercancel',function(){ drag=null; });
 })();
 `);
+// free play (freeplay.js): its own end-card buttons, restart and leave
+code = repN(code, "  if(R.mode==='daily'){\n    var d=GS.days", "  if(R.mode==='free'){\n    GS.free=(GS.free||0)+(won?1:0); gmSave();\n    btn='<button class=\"primary\" type=\"button\" data-pf=\"freenext\">Next track</button><button type=\"button\" data-pf=\"freeagain\">Race it again</button><button type=\"button\" data-gm=\"home\">Home</button>';\n  } else if(R.mode==='daily'){\n    var d=GS.days");
+code = repN(code, "function gmRestart(){ if(RACE){ running=false; gmRace(RACE); } }", "function gmRestart(){ if(RACE&&RACE.mode==='free'){ running=false; return freeRace(RACE.seed); } if(RACE){ running=false; gmRace(RACE); } }");
+code = repN(code, "if(RACE&&RACE.mode==='daily'){ gmDailyCard(); } else { gmCamp(); } }", "if(RACE&&RACE.mode==='daily'){ gmDailyCard(); } else if(RACE&&RACE.mode==='free'){ gmStart(); } else { gmCamp(); } }");
+// the awards card (Cole, 2026-12-18: "the end card awards seem off"): no intro card for an award not earned. After a loss it read as a verdict on
+// the race ("win with auto-jump off" when it was on). Earned cards stay; their story opens on a tap (astro.css), so nobody has to read
+code = repN(code, "if(!best){return false;}", "return false;");
 // the debrief and the win feed Astrocade's board and the shell's own screens
 code = repN(code, "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n", "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n  PFP.after(R,won);\n");
 code = repN(code, "function gmStart(){", "function gmStart(){ if(PFP.start){ return PFP.start(); }\n}\nfunction gmStartOld(){");

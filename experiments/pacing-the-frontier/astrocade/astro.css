@@ -211,3 +211,12 @@ html.pf-astro body.cue-run .rb,html.pf-astro body.cue-build .rb{box-shadow:0 0 0
 /* "Run and Build at once": the bar shows where to stop, a bright band across its middle */
 body.cue-half .rb-goal{display:block;left:30%;width:35%;background:color-mix(in srgb,#fff 28%,transparent);border-left:2px solid #fff;border-right:2px solid #fff}
 @media (prefers-reduced-motion:no-preference){ body.cue-half .rb-goal{animation:tut-blink 1s ease-in-out infinite} }
+
+/* the end card: the awards card shows badge and name; its story and the "also earned" line open on a tap. The recap strip is tall */
+#ach-open:not(.pf-open) #ach-tid,#ach-open:not(.pf-open) #ach-more{display:none}
+#ach-nm{cursor:pointer;font-size:20px!important}
+#ach-open:not(.pf-open) #ach-nm::after{content:' \25BE';font-size:14px;color:var(--muted)}
+.pf-src{display:block;margin-top:4px;font:400 12px var(--mono);color:var(--muted);word-break:break-all}
+html.pf-astro #rc-cv{height:150px}
+html.pf-astro .rc-line{font-size:14px;min-height:3em}
+.pf-share{width:100%;min-height:56px;margin:10px 0;font:700 20px var(--display);border:2px solid var(--b);color:var(--ink);background:color-mix(in srgb,var(--b) 18%,var(--surface));border-radius:12px}

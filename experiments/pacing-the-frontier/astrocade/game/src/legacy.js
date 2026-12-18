@@ -4414,8 +4414,8 @@ function gmRace(R){
   try{ window.scrollTo(0,0); }catch(e){}
 }
 function gmCampRace(a,s){ var m=gmMap(a,s); gmRace({mode:'camp',map:m,counts:s===GS.prog[a-1]+1}); }
-function gmRestart(){ if(RACE){ running=false; gmRace(RACE); } }
-function gmLeave(){ gmTok++; running=false; paused=false; setRev(false); setFwd(false); E('ready').hidden=true; E('sing').hidden=true; if(RACE&&RACE.mode==='daily'){ gmDailyCard(); } else { gmCamp(); } }
+function gmRestart(){ if(RACE&&RACE.mode==='free'){ running=false; return freeRace(RACE.seed); } if(RACE){ running=false; gmRace(RACE); } }
+function gmLeave(){ gmTok++; running=false; paused=false; setRev(false); setFwd(false); E('ready').hidden=true; E('sing').hidden=true; if(RACE&&RACE.mode==='daily'){ gmDailyCard(); } else if(RACE&&RACE.mode==='free'){ gmStart(); } else { gmCamp(); } }
 /* the exact roll shows when a fall rolls: a short line over the track */
 var GM_OUT_WATCH=60,gmOutG=null,gmOutT=0;
 function gmTick(){
@@ -4443,7 +4443,10 @@ function gmDebrief(){
   if(REC){ ghEnd(REC,G); }
   if(REC&&GH_ON){ if(won){ var gs=ghStore(),gk=ghSlot(R),gb=gs[gk]; if(!gb||gb.sim!==SIM_ID||REC.end.t<gb.end.t){ gs[gk]=REC; ghStoreSet(gs); lines.push(gb&&gb.sim===SIM_ID?'A new best, ahead of '+gb.end.t.toFixed(1)+' s.':'Saved as your best. It races with you next time.'); } else { lines.push('Your best is still '+gb.end.t.toFixed(1)+' s.'); } } }
   var note=m.debrief||(G.world&&G.world.note)||'';
-  if(R.mode==='daily'){
+  if(R.mode==='free'){
+    GS.free=(GS.free||0)+(won?1:0); gmSave();
+    btn='<button class="primary" type="button" data-pf="freenext">Next track</button><button type="button" data-pf="freeagain">Race it again</button><button type="button" data-gm="home">Home</button>';
+  } else if(R.mode==='daily'){
     var d=GS.days[R.date]||{won:false,best:0,tries:0}; d.tries++; if(won&&(!d.won||G.t<d.best)){ d.best=G.t; } d.won=d.won||won; GS.days[R.date]=d; gmSave();
     sub='Daily for '+R.date+'. '+sub; btn='<button class="primary" type="button" data-gm="dgo">Race again</button><button type="button" data-gm="home">Back</button>';
   } else {
@@ -4844,7 +4847,7 @@ function achOpen(){
     /* none new: introduce one not earned yet, the one introduced longest ago (never introduced first, in list order) */
     var best=null;
     ACH_LIST.forEach(function(x){ if(ACH.got[x.id]){return;} var s=ACH.intro[x.id]||0; if(!best||s<(ACH.intro[best.id]||0)){best=x;} });
-    if(!best){return false;}
+    return false;
     a=best; ACH.seq++; ACH.intro[a.id]=ACH.seq; achSave();
   }
   $('ach-badge').innerHTML=achBadge(earned);
@@ -5280,8 +5283,31 @@ SEGS.push(TUT_MAP);
   $('tut-skip').addEventListener('click',function(){ localStorage.setItem(KEY,'skipped'); GS.help=1; gmSave(); first(); });
   $('tut-again').addEventListener('click',TUT.start);
 })();
+/* ==== Astrocade: free play, unlocked by finishing the campaign. Each race is a fresh track from the game's own generator (genTrack: newGame
+   with no map), with the three rival labs. Same end card as a campaign race (awards, the recap); wins count in GS.free. build.mjs pastes this in. ==== */
+function freeRace(seed){
+  var c=K.chill,k,n=RACE&&RACE.mode==='free'?RACE.n+(seed===undefined?1:0):1;
+  if(seed===undefined){ seed=(Math.random()*4294967295)>>>0; }
+  RACE={mode:'free',seed:seed,n:n,map:{key:'free',title:'Generated track',q:'',meta:''}}; gmTok++; GHOST=null; REC=null;
+  for(k in KSNAP){ K[k]=KSNAP[k]; } K.chill=c;
+  segUse(0); SEGN=0;  /* no map: newGame builds its own track */
+  E('gm-where').textContent='Free play · track '+n; E('gm-title').textContent='Generated track'; E('gm-q').textContent='';
+  E('gm').hidden=true; E('gm-toast').hidden=true; rcStop();
+  start(seed); go();
+}
 
-PFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go});
+/* the awards card on Astrocade: the frame cannot open links, so "What's the real version?" shows the source in the card instead, and the
+   award's story stays folded until a tap on its name */
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target:null,card=$('ach-open'); if(!t||!card){ return; }
+  if(t.closest('#ach-nm')){ card.classList.toggle('pf-open'); return; }
+  var real=t.closest('#ach-real'); if(!real){ return; }
+  e.preventDefault(); card.classList.add('pf-open');
+  var u=(real.getAttribute('href')||'').replace(/[?&]utm_[^#]*/,''),tid=$('ach-tid');
+  if(tid&&u&&tid.getAttribute('data-src')!==u){ tid.setAttribute('data-src',u); var p=document.createElement('span'); p.className='pf-src'; p.textContent='Source: '+(real.title?real.title+', ':'')+u; tid.appendChild(p); }
+});
+
+PFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go,freeRace:freeRace,race:function(){ return RACE; },raceT:function(){ return G.t; }});
 PFP.expose({gmShow:gmShow,gmCamp:gmCamp,gmDailyCard:gmDailyCard,gmHelp:gmHelp,gmAwards:gmAwards,gmToday:gmToday,gmDailyOf:gmDailyOf,gmEsc:gmEsc,achLabel:achLabel,GS:function(){ return GS; },gmSave:gmSave,K:K,snd:snd});
 gmBoot();
 })();
