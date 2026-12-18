@@ -1471,6 +1471,7 @@ function towerOf(l,g){ return hasTower(g)&&!l.stepDone[l.gi]; }
 function installBarrier(l,g){
   var hh=Math.floor(heightOf(l)+1e-6),i,m,first=l.stopG!==l.gi;
   if(hh<8){return;}
+  hh+=C.JUMP+1;
   l.stopG=l.gi;
   if(hh>(g.stepH||0)){
     g.stepH=hh;

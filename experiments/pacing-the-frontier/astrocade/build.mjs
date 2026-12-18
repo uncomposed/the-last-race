@@ -147,6 +147,8 @@ code = repN(code, "    if(won&&R.counts&&nextS){ btn='<button class=\"primary\" 
   "    btn=pfCampBtns(a,m.slot,won&&R.counts&&a===3&&m.slot===3);");
 code = repN(code, "'<div class=\"gm-btns\"><button class=\"primary\" type=\"button\" data-gm=\"camp\">Replay any map</button><button type=\"button\" data-gm=\"daily\">Daily</button><button type=\"button\" data-gm=\"home\">Start card</button></div>'+GM_FOOT);",
   "'<div class=\"gm-btns\"><button class=\"primary\" type=\"button\" data-pf=\"free\">Free play</button><button type=\"button\" data-gm=\"camp\">Maps</button><button type=\"button\" data-gm=\"daily\">Daily</button></div>'+GM_FOOT);");
+// a stopped lab's wall is its reach plus one, not its height (Cole, 2026-12-18): a rival as tall as you can no longer hop it and fall in; only a taller one clears it, barely
+code = repN(code, "  var hh=Math.floor(heightOf(l)+1e-6),i,m,first=l.stopG!==l.gi;\n  if(hh<8){return;}", "  var hh=Math.floor(heightOf(l)+1e-6),i,m,first=l.stopG!==l.gi;\n  if(hh<8){return;}\n  hh+=C.JUMP+1;");
 // the debrief and the win feed Astrocade's board and the shell's own screens
 code = repN(code, "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n", "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n  PFP.after(R,won);\n");
 code = repN(code, "function gmStart(){", "function gmStart(){ if(PFP.start){ return PFP.start(); }\n}\nfunction gmStartOld(){");
