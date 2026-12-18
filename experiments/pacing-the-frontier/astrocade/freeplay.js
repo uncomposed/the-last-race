@@ -60,3 +60,15 @@ function pfTriIcons(){
 }
 pfTriIcons(); setTimeout(pfTriIcons,300);
 (function(){ var mo=new MutationObserver(pfTriIcons); Array.prototype.forEach.call(document.querySelectorAll('.t-lbl .pc'),function(p){ mo.observe(p,{childList:true,characterData:true,subtree:true}); }); })();
+
+/* the campaign result's buttons: the next map in order whenever it is open (on a replay too), Race again, Maps, and Free play once the campaign is done.
+   The first finish of the last map still goes on to the closing card (what the game does not show), which leads to Free play */
+function pfCampBtns(a,s,firstEnd){
+  var na=s<3?a:a+1,ns=s<3?s+1:1,open=na<=3&&GS.prog[a-1]>=s,b=[];
+  if(firstEnd){ b.push('<button class="primary" type="button" data-gm="end">Go on</button>'); }
+  else if(open){ b.push('<button class="primary" type="button" data-pf="camp:'+na+':'+ns+'">'+(na===a?'Next map':'Next act')+'</button>'); }
+  b.push('<button type="button"'+(b.length?'':' class="primary"')+' data-gm="again">Race again</button>');
+  b.push('<button type="button" data-gm="camp">Maps</button>');
+  if(GS.end&&!firstEnd){ b.push('<button type="button" data-pf="free">Free play</button>'); }
+  return b.join('');
+}

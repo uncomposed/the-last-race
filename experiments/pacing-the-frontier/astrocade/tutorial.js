@@ -1,10 +1,11 @@
 /* ==== Astrocade: the tutorial, ported from the old game (prototype.html, PR 31: "Add a five-step playable tutorial", and its How to play animation)
    and reworded for the box game: a gate is a wall, a gap is a box. build.mjs pastes this inside the game's main function, so it sees G, K, ui and the rest.
    tour: a looping five-step animation on one small canvas (PFP.tour() returns it for the shell's first-run screen).
-   TUT: five short steps on a practice map built like every other map (a SEGS entry through segUse), solo, auto-jump on, no strikes.
-   Each step holds the race (TUT.hold) until the player moves the control it names, ticked off in a checklist while a cue pulses on that control.
-   A fall is a retry from before the box with the meters kept. The finish card goes straight into Act 1. ==== */
-var TUT={on:false,hold:false,fogX:null,speed:1};  /* on while it runs; hold freezes the race until the player moves the control a step asks for */
+   TUT: two rounds on a practice map built like every other map (a SEGS entry through segUse), against one rival, auto-jump on, no strikes.
+   Round 1 aims Build for you until you touch the triangle; round 2 is yours. The race holds only before the start ('Slide to Run').
+   After that NOTHING freezes, and every hint names only something on screen, or something you already hit (Cole, 2026-12-18, said three times).
+   A fall puts you back in sight of the box with the meters kept; the rival races on. The finish card goes into round 2, then Act 1. ==== */
+var TUT={on:false,hold:false,fogX:null};  /* on while it runs; hold freezes the race only before the start */
 function makeTour(){
   var W=320,H=180,GY=62,MONO="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",V=60,S,cur=0,t=0,playing=true,raf=0,last=0,C2={},capNow='',
       RM=PFP.mm('(prefers-reduced-motion: reduce)').matches;
@@ -123,7 +124,7 @@ function makeTour(){
 
 /* ---- the practice map: a wall, a box hidden in the fog, a wall you can grow over on the move. Built like the campaign's maps (shRoad), solo ---- */
 var TUT_MAP={key:'tutorial',title:'Tutorial',q:'',meta:'',soft:{n:3},look:'',claim:{text:'',score:function(){ return 0; },need:0},
-  P:{you:[0,0,0],rivals:[]},
+  P:{you:[0,0,0],rivals:[{name:'Brink',x:-30,pts:[20,20,20],pace:0.5,w:[30,50,20]}]},  /* one rival from the first second (Cole, 2026-12-18): slower than you at full Run, so a player who learns wins */
   track:function(){ return shRoad([{d:240,bar:C.JUMP+18},{d:500,rise:10,W:60,odds:0,capTo:70},{d:640,bar:C.JUMP+30}],210,''); }};
 Object.defineProperty(TUT_MAP,'labs',{get:function(){ return shLabs(this.P); },enumerable:true,configurable:true});
 SEGS.push(TUT_MAP);
@@ -140,8 +141,21 @@ SEGS.push(TUT_MAP);
   function cleanW(l,v){ var g=box(),lo=0,hi=900,i,c=Object.assign({},g); for(i=0;i<24;i++){ c.W=(lo+hi)/2; if(sgClearAt(l,c,Math.max(v,1))===0){ lo=c.W; } else { hi=c.W; } } return lo; }
   function jumpNow(l){ return cleanW(l,topSpeed(l,true)); }
   /* round 1: Build goes where the step needs it, the dot gliding there so the player sees it move: fog → Sight, a wall → Height, a box → Max speed */
+  var USER=false;  /* round 1: the triangle aims itself until the player touches it; from then on it is theirs (Cole, 2026-12-18) */
+  function takeOver(){ if(TUT.on&&ROUND===1&&!USER){ USER=true; document.body.classList.remove('tut-auto'); } }
+  ['pointerdown','keydown'].forEach(function(ev){ $('tri').addEventListener(ev,takeOver,true); });
+  (function(){ var pn=$('tri').closest('.panel'); pn.addEventListener('pointerdown',function(e){ var r=$('tri').getBoundingClientRect(); if(!e.target.closest('#rb,.rb-lab,button,label,input')&&e.clientY>=r.top&&e.clientY<=r.bottom){ takeOver(); } },true); })();
+  document.addEventListener('keydown',function(e){ if(/^Digit[1-7]$/.test(e.code)){ takeOver(); } },true);
+  /* what Build should go to now, from what is on the track ahead and in sight: a wall too tall, a box too wide, or nothing seen yet */
+  function wantAim(){
+    var l=G.labs[0],i,b,g;
+    for(i=l.bi;i<G.barriers.length;i++){ b=G.barriers[i]; if(b.x>l.x-4&&b.x-l.x<260){ if(knowsBar(l,i)&&reach(l)<b.h){ return 1; } break; } }
+    g=box(); if(g&&l.gi===0&&g.x>l.x&&g.x-l.x<260&&knowsGap(l,0)&&jumpNow(l)<g.W){ return 2; }
+    if(l.crash>0){ return 1; }
+    return sightRange(l)<130?0:-1;
+  }
   function autoAim(dt){
-    var t=S.k===1?0:S.k===2||S.k===4?1:S.k===3?2:-1,goal=t<0?[34,33,33]:[0,1,2].map(function(i){ return i===t?80:10; }),a=Math.min(1,dt*3),i;
+    var t=wantAim(),goal=t<0?[34,33,33]:[0,1,2].map(function(i){ return i===t?80:10; }),a=Math.min(1,dt*3),i;
     for(i=0;i<3;i++){ ui.w[i]+=(goal[i]-ui.w[i])*a; }
     syncInput(); drawTri();
   }
@@ -159,7 +173,7 @@ SEGS.push(TUT_MAP);
     newGame(9090);
     box().wpub=true;  /* once the box is in sight, its width is known: this lesson is about speed, not about reading the box */
     G.rolls=G.rolls.map(function(){ return [.999,.999,.999,.999]; });
-    if(keep){ var l=G.labs[0]; l.pts=keep.pts; l.cap=keep.cap; l.x=keep.x; l.bi=keep.bi; }
+    if(keep){ var l=G.labs[0]; l.pts=keep.pts; l.cap=keep.cap; l.x=keep.x; l.bi=keep.bi; if(keep.riv&&G.labs[1]){ Object.assign(G.labs[1],keep.riv); } }
   }
   /* two rounds (Cole, 2026-12-18): in round 1 you only slide Run and Build, and the triangle aims Build for you, so you watch where it goes;
      in round 2 you aim it yourself. One verb at a time */
@@ -169,7 +183,7 @@ SEGS.push(TUT_MAP);
     rcStop(); GHOST=null; REC=null; RACE={mode:'tut'}; gmTok++;
     knobs(); build(null);
     running=false; paused=false; acc=0; fresh=false; singShown=true;
-    ui.pace=0; ui.w=[34,33,33]; ui.rev=false; ui.fwd=false; $('pace').value=0; showBar(); drawTri();
+    USER=false; ui.pace=0; ui.w=[34,33,33]; ui.rev=false; ui.fwd=false; $('pace').value=0; showBar(); drawTri();
     E('gm-where').textContent='Tutorial · round '+ROUND; E('gm-title').textContent='Tutorial'; E('gm-q').textContent='';
     E('gm').hidden=true; E('gm-toast').hidden=true; $('ready').hidden=true; $('sing').hidden=true; fin.hidden=true; el.hidden=false;
     document.body.classList.add('tut-on');
@@ -180,57 +194,6 @@ SEGS.push(TUT_MAP);
   TUT.stop=function(){
     document.body.classList.remove('tut-auto'); TUT.on=false; TUT.hold=false; TUT.fogX=null; S=null; el.hidden=true; fin.hidden=true; cue(null,-1); PSTRIKES=null; document.body.classList.remove('tut-on');
   };
-  /* ---- the intro: a few seconds of the real game on autopilot (Cole, 2026-12-18: the drawn intro did not look like the game).
-     The lab runs into the first wall, a ghost finger slides the bar to Build and the dot up to Height, it grows, then runs and hops over.
-     A tap anywhere skips it. Then round 1 starts */
-  var DEMO=null;
-  function finger(){
-    var f=$('pf-finger'); if(!f){ f=document.createElement('i'); f.id='pf-finger'; f.setAttribute('aria-hidden','true'); }
-    return f;
-  }
-  function fingerAt(el,x,y){  /* x, y as fractions of el's box; the finger lives in the controls panel, placed by the two rects */
-    var f=finger(),host=el.closest('.panel')||el.parentNode,hr,er; if(f.parentNode!==host){ host.style.position='relative'; host.appendChild(f); }
-    hr=host.getBoundingClientRect(); er=el.getBoundingClientRect();
-    f.style.left=((er.left-hr.left+x*er.width)/hr.width*100)+'%'; f.style.top=((er.top-hr.top+y*er.height)/hr.height*100)+'%';
-  }
-  function demoEnd(){
-    if(!DEMO){ return; }
-    var cb=DEMO.cb; DEMO=null; TUT.speed=1; var f=$('pf-finger'); if(f&&f.parentNode){ f.parentNode.removeChild(f); }
-    document.body.classList.remove('tut-demo'); document.removeEventListener('pointerdown',demoSkip,true);
-    running=false; cb&&cb();
-  }
-  function demoSkip(e){ if(DEMO&&DEMO.t>0.3){ e.preventDefault(); e.stopPropagation(); demoEnd(); } }
-  TUT.demo=function(cb){
-    rcStop(); GHOST=null; REC=null; RACE={mode:'tut'}; gmTok++;
-    knobs(); build(null);
-    /* short: it starts near the wall, already moving, a little too short to clear it, so the grow is brief */
-    var l=G.labs[0],wl=wall(0); l.pts=[l.cap*0.7,0,l.cap*0.3]; l.x=wl.x-150; l.v=topSpeed(l,true)*0.8;
-    while(reach(l)<wl.h-7&&l.pts[1]<l.cap){ l.pts[1]+=0.5; }
-    running=false; paused=false; acc=0; fresh=false; singShown=true;
-    ui.pace=100; ui.w=[34,33,33]; ui.rev=false; ui.fwd=false; $('pace').value=100; showBar(); drawTri(); syncInput();
-    E('gm-where').textContent='Tutorial'; E('gm').hidden=true; E('gm-toast').hidden=true; $('ready').hidden=true; $('sing').hidden=true; fin.hidden=true; el.hidden=true;
-    document.body.classList.add('tut-demo');
-    DEMO={t:0,ph:'run',pt:0,cb:cb};
-    document.addEventListener('pointerdown',demoSkip,true);
-    running=true; last=performance.now(); sndStarted=true; snd.unlock();
-  };
-  function demoTick(dt){
-    if(!running||paused){ return; }
-    var D=DEMO,l=G.labs[0],wl=wall(0),rb=$('rb'),tri=$('tri'),i,xy;
-    D.t+=dt; D.pt+=dt; l.capUntil=-1e9;
-    TUT.speed=D.ph==='grow'?1.8:D.ph==='build'||D.ph==='aim'?1:1.3;  /* fast-forward the dull parts so the whole clip is about six seconds */
-    function ph(p){ D.ph=p; D.pt=0; }
-    function bar(v,speed){ ui.pace+=(v-ui.pace)*Math.min(1,dt*speed); if(Math.abs(v-ui.pace)<1){ ui.pace=v; } $('pace').value=Math.round(ui.pace); showBar(); fingerAt(rb,ui.pace/100,0.5); }
-    function aim(t){ var goal=[0,1,2].map(function(j){ return j===t?84:8; }); for(i=0;i<3;i++){ ui.w[i]+=(goal[i]-ui.w[i])*Math.min(1,dt*4); } xy=triPos(ui.w); fingerAt(tri,xy[0]/260,xy[1]/214); drawTri(); }
-    if(D.ph==='run'){ bar(100,8); if(l.crash>0||(wl.x-l.x<34&&reach(l)<wl.h)){ ph('build'); } }
-    else if(D.ph==='build'){ bar(0,9); if(D.pt>0.6){ ph('aim'); } }
-    else if(D.ph==='aim'){ aim(1); if(D.pt>1.0){ ph('grow'); } }
-    else if(D.ph==='grow'){ aim(1); if(reach(l)>=wl.h+2){ ph('go'); } }
-    else if(D.ph==='go'){ bar(100,7); if(l.x>wl.x+70){ ph('end'); } }
-    else if(D.pt>0.6){ demoEnd(); return; }
-    if(D.t>14){ demoEnd(); return; }
-    syncInput();
-  }
   TUT.done=function(){ return localStorage.getItem(KEY)!==null; };
   TUT.over=function(){
     var r=G.result,l=G.labs[0];
@@ -244,19 +207,29 @@ SEGS.push(TUT_MAP);
       GS.help=1; gmSave();  /* the tutorial covers How to play: the campaign opens straight to the race */
       return;
     }
-    /* a fall: back before the box, meters kept, and the box step again */
-    var keep={pts:l.pts.slice(),cap:l.cap,x:box().x-210,bi:2},w=box().W,wx=wall(1).x,fx=G.finish;
-    build(keep); box().W=w; wall(1).x=wx; G.finish=fx; running=true; last=performance.now();
-    go3(3,'do'); S.sized=true; S.note='Fell! Try again'; S.nt=4;
+    if(r&&r.type==='win'&&r.winner!==l){  /* the rival got there first: the same round again, from the start */
+      TUT.start(ROUND); S.note='The rival won. Again!'; S.nt=4; return;
+    }
+    recover();
   };
+    /* a fall: back before the box, meters kept, the rival where it was. The race goes on at once (nothing waits); the bar drops
+       toward Build so they are not straight back in. A box they never saw teaches Sight; one they saw teaches Max speed */
+  function recover(){
+    var l=G.labs[0],o=G.labs[1],riv=o?{x:o.x,pts:o.pts.slice(),bi:o.bi,gi:o.gi,v:o.v,out:o.out,done:o.done}:null;
+    var back=Math.max(50,Math.min(210,sightRange(l)-12));  /* put back where the box is in sight: every hint after this names something on screen */
+    var keep={pts:l.pts.slice(),cap:l.cap,x:box().x-back,bi:2,riv:riv},w=box().W,wx=wall(1).x,fx=G.finish,saw=S.k>=3;
+    build(keep); box().W=w; wall(1).x=wx; G.finish=fx; G.over=false; G.result=null; running=true; last=performance.now();
+    ui.pace=20; $('pace').value=20; showBar();
+    if(saw){ go3(3,'do'); S.sized=true; S.note='Fell! Try again'; S.nt=4; } else { go3(1,'do'); S.sized=false; S.note='Fell in!'; S.nt=3; }
+  }
   function tick(now){
     var dt=Math.min(0.1,(now-prev)/1000); prev=now;
     requestAnimationFrame(tick);
-    if(DEMO){ demoTick(dt); return; }
     if(!TUT.on||!S||!fin.hidden||!running||paused){ return; }
     S.t+=dt; if(S.nt>0&&!TUT.hold){ S.nt-=dt; if(S.nt<=0){ S.note=''; } }
     G.labs[0].capUntil=-1e9;  /* no speed cap after a bonk here: the forced split would block the lesson */
-    if(ROUND===1){ autoAim(dt); }
+    if(G.labs[0].out&&!G.labs[0].dissolved){ recover(); return; }  /* you fell; the rival races on, so the race itself does not end */
+    if(ROUND===1&&!USER){ autoAim(dt); }
     var l=G.labs[0],g=box(),r=runPct(),B='Bar',o={h:'',p:'',list:[],bar:null,cb:null,ct:-1,hold:false,far:false},a,b,k0=S.k,ph0=S.ph;
     if(r!==lastR){ lastR=r; still=0; } else { still+=dt; }
     function need(txt,ok,cb,ct,part){
@@ -265,59 +238,59 @@ SEGS.push(TUT_MAP);
       if(!ok&&!o.cb&&o.ct<0){ if(cb){ o.cb=cb; o.far=!part; } else { o.ct=ct; } }
       return ok;
     }
-    function toBuild(){ return need('Bar all the way to Build',r<=15,'build'); }
+    /* THE RULE (Cole, 2026-12-18, said three times): the race never stops for anything, and no hint names an obstacle the player
+       has not hit, fallen into, or got on screen and in sight. They run, they crash or fall, and the hint follows what happened.
+       The only wait is the very start. The bar asks for a zone (a highlighted third at either end), never for the end stop */
+    var RUN=65,BLD=35,SI='<b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>',HE='<b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>',MS='<b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>',BU='<b><i class="pf-ic pf-ic-build" style="color:var(--ink)"></i> Build</b>';
+    function toBuild(){ return need('Build',r<=BLD,'build',-1,true); }
+    function toRun(){ return need('Run',r>=RUN,'run',-1,true); }
     function keep(ok,txt,cb,ct){ if(!ok){ need(txt,false,cb,ct,true); } }
     function meter(v,target,txt){ o.bar={f:v/(target*1.25),txt:txt,mark:true}; }
-    /* nothing is asked about an obstacle until it is on screen: the player meets it first (Cole, 2026-12-18). Words are a short headline; the cues carry the how */
     var onScreen=260;
-    /* Sight comes first (Cole, 2026-12-18): you start seeing 80 ahead and the first wall stands 240 out in the fog, so the first lesson is
-       to look. Nothing is asked about a wall or a box before it is on screen and in sight */
+    function seesWall(i){ return knowsBar(l,i+1)&&wall(i).x-l.x<=onScreen; }
+    function seesBox(){ return knowsGap(l,0)&&box().x-l.x<=onScreen; }
     var fx=null;
     if(S.k===0){
       if(S.ph==='do'){
-        o.hold=true; o.h='Slide to Run';
-        if(need('Run',r>=85,'run')){ go3(0,'go'); }
+        o.hold=true; o.h='Slide to Run';  /* the start: nothing is on screen yet, so waiting here asks about nothing unseen */
+        if(toRun()){ go3(0,'go'); }
       } else {
         o.h='Go!';
-        if(!knowsBar(l,1)&&wall(0).x-l.x<=200){ S.sw=true; go3(1,'do'); }
-        else if(l.crash>0){ go3(2,'do'); }
+        if(l.crash>0){ S.note='Bonk!'; S.nt=2; go3(2,'do'); }
+        else if(seesWall(0)&&reach(l)<wall(0).h){ go3(2,'do'); }
         else if(l.bi>1){ go3(2,'pay'); }
       }
     } else if(S.k===1){
-      var tx=S.sw?wall(0).x+4:box().x+box().W/2,known=S.sw?knowsBar(l,1):knowsGap(l,0);
-      if(known&&S.ph!=='seen'){ if(S.sw){ go3(1,'seen'); } else { go3(3,'do'); } }
-      else if(S.ph==='do'){
-        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
-        a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
-        if(a&&b){ go3(1,'grow'); }
-      } else if(S.ph==='grow'){
-        fx=tx; o.h='Growing <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
-        keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
-        o.bar={f:sightRange(l)/(tx-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
-      } else {
-        o.h='A wall! Run';
-        need('Run',r>=70,'run');
-        if(l.crash>0){ go3(2,'do'); } else if(l.bi>1){ go3(2,'pay'); }
+      /* Sight: only after a fall into a box the player could not see (TUT.over puts them back, short of it) */
+      /* the box is on screen (you were put back in sight of it); grow Sight until you see its far edge too */
+      var tx=box().x+box().W;
+      if(sightRange(l)>=tx-l.x){ go3(3,'do'); }
+      else {
+        fx=tx; o.h=S.ph==='do'?'Fell in! See the far side: Build '+SI:'Growing '+SI;
+        if(toBuild()){ S.ph='grow'; }
+        need('Sight',share(0)>=0.55,null,0);
+        o.bar={f:sightRange(l)/(tx-l.x),txt:'Sight '+Math.round(sightRange(l))+' / '+Math.round(tx-l.x)};
       }
     } else if(S.k===2){
       var gh=wall(0).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Too tall! Build <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
+        o.h=(l.crash>0||S.note==='Bonk!'?'Bonk! ':'Too tall! ')+'Build '+HE;
         a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
         if(a&&b){ go3(2,'grow'); }
+        if(reach(l)>=gh){ go3(2,'clear'); }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
-        keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
+        o.h='Growing '+HE;
+        keep(r<=BLD,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
         meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
         if(reach(l)>=gh){ go3(2,'clear'); }
       } else if(S.ph==='clear'){
         o.h='Tall enough! Run';
-        need('Run',r>=70,'run');
+        toRun();
         if(l.bi>1){ go3(2,'pay'); }
       } else {
         o.h='Over!';
-        if(S.t>3&&r<50){ need('Run',false,'run'); }
-        if(box().x-l.x<=onScreen){ if(knowsGap(l,0)){ go3(3,'do'); } else { S.sw=false; go3(1,'do'); } }
+        if(S.t>3){ toRun(); }
+        if(seesBox()){ go3(3,'do'); }
       }
     } else if(S.k===3){
       if(!S.sized){  /* sized as it comes into view: wider than your clean jump now, inside what a full Max speed meter clears */
@@ -332,46 +305,47 @@ SEGS.push(TUT_MAP);
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='Too wide! Build <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
+          o.h='Too wide! Build '+MS;
           a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
-        keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
+        o.h='Growing '+MS;
+        keep(r<=BLD,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
         meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
       } else if(S.ph==='go'){
         o.h='Fast enough! Run';
-        need('Run',r>=70,'run');
+        toRun();
       } else {
         o.h=l.sag?'Scraped over!':'Over!';
-        if(S.t>3&&r<50){ need('Run',false,'run'); }
+        if(S.t>3){ toRun(); }
         var wb=wall(1); if(!S.tall){ S.tall=true; wb.h=Math.round(Math.max(wb.h,reach(l)+10)); }
-        if(wb.x-l.x<=Math.min(sightRange(l),onScreen)){ go3(4,'do'); }
+        if(seesWall(1)){ go3(4,'do'); }
       }
     } else {
       var wh=wall(1).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Run and Build at once';
-        a=need('Half',r>=30&&r<=65,r>65?'build':'run',-1,true); b=need('Height',share(1)>=0.5,null,1);
+        o.h='Wall ahead! Run and Build at once';
+        a=need('Half',r>=30&&r<=70,r>70?'build':'run',-1,true); b=need('Height',share(1)>=0.5,null,1);
         if(a&&b){ go3(4,'grow'); }
+        if(l.crash>0){ S.bonk=true; go3(4,'grow'); }
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
-        if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }  /* tall enough after the bonk: back to Run, or the player waits on Build forever */
-        o.h=S.bonk?'Bonk! More <b><i class="pf-ic pf-ic-build" style="color:var(--ink)"></i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
-        if(S.bonk){ keep(r<=15,'Build','build'); } else if(S.up){ need('Run',r>=70,'run'); }
+        if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }
+        o.h=S.bonk?'Bonk! More '+BU:S.up?'Tall enough! Run':'Keep moving, keep growing';
+        if(S.bonk){ keep(r<=BLD,'Build','build'); } else if(S.up){ toRun(); }
         meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
       } else {
         o.h='Run to the finish!';
-        if(r<70){ need('Run',false,'run'); }
+        if(r<RUN){ toRun(); }
       }
     }
     if(S.k!==k0||S.ph!==ph0){ return; }
-    if(ROUND===1){ o.ct=-1; o.list=o.list.filter(function(d){ return !d[2]; }); }
+    if(ROUND===1&&!USER){ o.ct=-1; o.list=o.list.filter(function(d){ return !d[2]; }); }
     TUT.hold=o.hold;
-    var nudge=o.hold&&o.far&&still>2.5&&r>5&&r<95?'All the way!':'';
+    var nudge='';
     TUT.k=S.k; TUT.fogX=fx;
     el.style.setProperty('--tc',COLS[S.k]);
     var ds=$('tut-dots').children,i;

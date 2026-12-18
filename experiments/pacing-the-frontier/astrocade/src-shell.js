@@ -42,8 +42,8 @@ function tour() {
 }
 // the first run: a five-second wordless intro, then the tutorial starts by itself (tap to start it sooner)
 function intro() {
-  // the real game on autopilot for a few seconds (TUT.demo, in tutorial.js), then round 1 of the tutorial. A tap skips it
-  X().TUT.demo(() => tut());
+  // no watch-only intro (Cole, 2026-12-18: a demo that looks like the game but ignores you reads as broken): the first screen is the real race
+  tut();
 }
 function tut() { clearTimeout(tourT); X().TUT.start(1); }
 // Play: straight into the next map, racing (no map list, no map card)
@@ -209,6 +209,7 @@ export function installShell() {
     const a = b.getAttribute('data-pf');
     try { X().snd.unlock(); } catch (er) {}
     if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
+    else if (a.startsWith('camp:')) { const [, ca, cs] = a.split(':'); X().gmCampRace(+ca, +cs); X().go(); }  // straight into racing: no map card
     else if (a === 'free' || a === 'freenext') X().freeRace(); else if (a === 'freeagain') X().freeRace(X().race().seed);
     else if (a === 'share') share();
     else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') intro(); else if (a === 'tut') tut();

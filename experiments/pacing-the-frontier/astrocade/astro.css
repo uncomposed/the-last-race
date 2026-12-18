@@ -237,10 +237,12 @@ html.pf-touch #tri-keys,html.pf-touch #tri-mk .t-key,html.pf-touch .tri .kn{disp
 .meter.sight>span:first-child::before{--m:var(--ic-sight);background:var(--a)}.meter.height>span:first-child::before{--m:var(--ic-height);background:var(--c)}.meter.max>span:first-child::before{--m:var(--ic-speed);background:var(--b)}
 
 /* tutorial round 1: the triangle aims itself. It stays visible (the lesson is watching the dot) but takes no input, with an "Auto" tag */
-body.tut-auto #tri{pointer-events:none}
 body.tut-auto .tri{position:relative}body.tut-auto .tri::after{content:'AUTO';position:absolute;right:8px;top:6px;font:700 11px var(--mono);letter-spacing:.12em;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:4px}
 #tut-end.r1 .tut-sum,#tut-end.r1 #tut-again{display:none}
 
-/* the intro demo: the real race on autopilot, a ghost finger on the control it is using, no coach */
-#pf-finger{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid var(--ink);box-shadow:0 0 0 6px rgba(255,255,255,.08);pointer-events:none;z-index:5;transition:left .08s linear,top .08s linear;animation:pf-tap 0.9s ease-in-out infinite}
-@keyframes pf-tap{50%{transform:scale(.85)}}
+
+/* the bar's target: a highlighted third at the end it asks for; anywhere inside counts (no end stop) */
+body.cue-run .rb-goal,body.cue-build .rb-goal{display:block;width:35%;background:color-mix(in srgb,#fff 22%,transparent);border:0}
+body.cue-run .rb-goal{left:auto;right:0;border-left:2px solid #fff}
+body.cue-build .rb-goal{left:0;right:auto;border-right:2px solid #fff}
+@media (prefers-reduced-motion:no-preference){ body.cue-run .rb-goal,body.cue-build .rb-goal{animation:tut-blink 1.1s ease-in-out infinite} }
