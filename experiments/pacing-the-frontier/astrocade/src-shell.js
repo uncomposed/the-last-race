@@ -27,7 +27,30 @@ const ICON = {
 };
 
 // the start card: the name, one line, one big action, and a row of icons for everything else (Astrocade: layered screens, little text)
+// the next campaign map not yet won, or null when all nine are
+function nextMap() { const GS = X().GS(); for (let a = 1; a <= 3; a++) { const p = GS.prog[a - 1]; if (p < 3) return [a, p + 1]; } return null; }
+
+// first run: the How to play animation plays on its own, then the tutorial race, then Act 1 Map 1. One tap at most.
+let tourT = 0;
+function tour() {
+  X().gmShow('<div class="pf-tour"><p class="eyebrow">How to play</p><h1>Five things, thirty seconds</h1><div id="pf-tour-slot"></div>' +
+    '<div class="pf-main"><button class="primary pf-play" type="button" data-pf="tut"><span>Try it</span><small>Tutorial race</small></button>' +
+    '<button type="button" data-pf="skip"><span>Skip</span><small>Straight to the race</small></button></div></div>');
+  const t = X().makeTour(); document.getElementById('pf-tour-slot').appendChild(t.el); t.show();
+  clearTimeout(tourT);
+  tourT = setTimeout(() => { if (t.el.isConnected && t.el.offsetParent !== null) tut(); }, 33000);  /* one full loop, then the practice race starts by itself */
+}
+function tut() { clearTimeout(tourT); X().TUT.start(); }
+// Play: straight into the next map, racing (no map list, no map card)
+function play() {
+  if (!X().TUT.done()) return tour();
+  const n = nextMap(); if (!n) return X().gmCamp();
+  X().gmCampRace(n[0], n[1]); X().go();
+}
+
+let firstShow = true;
 function start() {
+  if (firstShow) { firstShow = false; if (!X().TUT.done()) return tour(); }
   const GS = X().GS(), any = mapsWon() > 0, D = X().gmDailyOf(X().gmToday()), d = GS.days[D.date];
   let next = '';
   for (let a = 1; a <= 3 && !next; a++) { const p = GS.prog[a - 1]; if (p < 3) next = 'Act ' + a + ' · Map ' + (p + 1); }
@@ -38,11 +61,11 @@ function start() {
     '<p class="eyebrow">A game about an AI race</p><h1 class="gm-logo pf-logo">The Last Race</h1><p class="pf-tag">Pacing the Frontier</p>' +
     '<p class="pf-line">Get there first. Stay in the race. Don\'t end it for everyone.</p>' +
     '<div class="pf-main">' +
-    '<button class="primary pf-play" type="button" data-gm="camp"><span>' + (any ? (GS.end ? 'Replay a map' : 'Continue') : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>' +
+    '<button class="primary pf-play" type="button" data-pf="' + (GS.end ? 'maps' : 'play') + '"><span>' + (any ? (GS.end ? 'Replay a map' : 'Continue') : 'Play') + '</span>' + (any && next ? '<small>' + next + '</small>' : '<small>' + mapsWon() + ' of 9 maps won</small>') + '</button>' +
     '<button class="pf-daily" type="button" data-gm="daily"><span>Daily</span><small>' + (d && d.won ? 'Won today · ' + d.best.toFixed(1) + ' s' : esc(D.map.title)) + '</small></button>' +
     '</div>' +
     '<nav class="pf-icons">' +
-    '<button type="button" data-gm="help">' + ICON.help + '<span>How to</span></button>' +
+    '<button type="button" data-pf="tour">' + ICON.help + '<span>How to</span></button>' +
     '<button type="button" data-pf="board">' + ICON.board + '<span>Board</span></button>' +
     '<button type="button" data-gm="awards">' + ICON.awards + '<span>' + esc(X().achLabel().replace(/^Awards /, '')) + '</span></button>' +
     '<button type="button" data-pf="about">' + ICON.about + '<span>About</span></button>' +
@@ -115,6 +138,8 @@ export function installShell() {
     const a = b.getAttribute('data-pf');
     try { X().snd.unlock(); } catch (er) {}
     if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
+    else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') tour(); else if (a === 'tut') tut();
+    else if (a === 'skip') { clearTimeout(tourT); store.setItem('pf-tut-done', 'skipped'); const GS = X().GS(); GS.help = true; X().gmSave(); play(); }
     else if (a === 'snd') { const m = document.getElementById('btn-mute'); if (m) m.click(); start(); }
   });
 }

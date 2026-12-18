@@ -45,6 +45,68 @@ code = repN(code, 'window.devicePixelRatio', 'PFP.dpr()', nDpr);
 code = repN(code, 'Math.min(2,PFP.dpr()||1)', 'PFP.dpr()', nDpr);
 code = repN(code, 'fw=window.innerWidth; fh=window.innerHeight;', 'fw=PFP.vw(); fh=PFP.vh();');  /* the effects layer lives in the scaled root too */
 code = repN(code, "document.body.appendChild(fc);", "PFP.root().appendChild(fc);");
+// the investment flow measures the page in screen pixels; the root is scaled, so its sums run in the root's own units (platform.js: pfRect, pfCTM)
+{
+  const a = code.lastIndexOf('(function(){', code.indexOf('fw=PFP.vw()')), b = code.indexOf('})();', code.indexOf('function where(l){'));
+  let f = code.slice(a, b);
+  f = repN(f, '.getBoundingClientRect()', '.pfRect()', 6); f = repN(f, '.getScreenCTM()', '.pfCTM()', 1);
+  code = code.slice(0, a) + f + code.slice(b);
+}
+// the tutorial (tutorial.js, from PR 31 and the old How to play animation): held races, the fog line, no hints while it coaches, and its own ending
+code = repN(code, "  if(running&&!paused&&!G.over){\n    var hm=G.labs[0]", "  if(running&&!paused&&!G.over&&!TUT.hold){\n    var hm=G.labs[0]");
+code = repN(code, "if(G.over){running=false;endScreen();break;}", "if(G.over){running=false; if(TUT.on){ TUT.over(); } else { endScreen(); } break;}");
+code = repN(code, "    ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx.fillStyle='rgba('+frgb+',0.7)'; ctx.fillRect(fx0+48*U,GY-GY/Z,VW,H/Z);\n",
+  "    ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx.fillStyle='rgba('+frgb+',0.7)'; ctx.fillRect(fx0+48*U,GY-GY/Z,VW,H/Z);\n" +
+  "    if(TUT.on){ ctx.strokeStyle=COL.a; ctx.lineWidth=(1/Z)*1.5; ctx.setLineDash([4*U,4*U]); ctx.beginPath(); ctx.moveTo(fx0,GY); ctx.lineTo(fx0,GY-C.JUMP-20); ctx.stroke(); ctx.setLineDash([]);\n" +
+  "      ctx.fillStyle=COL.muted; ctx.font=(11/Z).toFixed(2)+'px \"IBM Plex Mono\",monospace'; ctx.textAlign='left'; ctx.fillText('fog',fx0+12*U,GY-12*U); }\n");
+code = repN(code, "    if(G!==hG){ hG=G; began=false;", "    if(TUT.on){ hG=G; if(cur){ hide(); } q=[]; requestAnimationFrame(tick); return; }  /* the tutorial coaches instead, and owns the cues */\n    if(G!==hG){ hG=G; began=false;");
+code = repN(code, "gmBoot();\n", readFileSync(join(HERE, 'tutorial.js'), 'utf8') + "\nPFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go});\ngmBoot();\n");
+// the track canvas re-measures whenever its box changes (Astrocade's frame and the play layout settle after boot, with no window resize): else its buffer stretches
+code = repN(code, "fitCanvas();\nwindow.addEventListener('resize',fitCanvas);", "fitCanvas();\nwindow.addEventListener('resize',fitCanvas);\nif(window.ResizeObserver){ new ResizeObserver(function(){ if(Math.round(cv.clientWidth)!==Math.round(W)||Math.round(cv.clientHeight)!==Math.round(H)){ fitCanvas(); } }).observe(cv); }");
+// the shoulders: the whole triangle panel is a trackpad, not only the triangle. A drag anywhere beside it moves the dot by the drag (Cole, 2026-12-18)
+code = repN(code, "\nvar cardAt=-1e9;\n", `
+(function(){
+  var svg=$('tri'),box=svg.closest('.panel')||svg.parentNode,pad=null;
+  box.addEventListener('pointerdown',function(e){
+    if(svg.contains(e.target)||(e.target.closest&&e.target.closest('button,label,input,#rb,.rb-lab'))){return;}
+    var r=svg.getBoundingClientRect(); if(e.clientY<r.top||e.clientY>r.bottom){return;}  /* the band beside the triangle, either side */
+    e.preventDefault(); triDrag=true; try{box.setPointerCapture(e.pointerId);}catch(x){}
+    pad={x:e.clientX,y:e.clientY}; svg.classList.add('pad');
+  });
+  box.addEventListener('pointermove',function(e){
+    if(!pad){return;}
+    e.preventDefault();
+    var dx=e.clientX-pad.x,dy=e.clientY-pad.y,k=260/svg.getBoundingClientRect().width,xy=triPos(ui.w);
+    pad.x=e.clientX; pad.y=e.clientY;
+    setSplit(triFromXY(xy[0]+dx*k,xy[1]+dy*k));
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){ box.addEventListener(ev,function(){ if(pad){ triDrag=false; pad=null; svg.classList.remove('pad'); } }); });
+})();
+var cardAt=-1e9;
+`);
+// the Run / Build bar: a drag anywhere on it moves it by the drag; a tap without a drag puts it there. A phone's range input only follows a touch on its thumb (Cole, 2026-12-18)
+code = repN(code, "$('pace').addEventListener('pointerup',function(){this.blur();});\n", `$('pace').addEventListener('pointerup',function(){this.blur();});
+(function(){
+  var rb=$('rb'),box=rb.closest('.rb-lab')||rb,drag=null;
+  box.style.touchAction='none';
+  function put(v){ v=v<4?0:(v>96?100:Math.round(v)); if(v!==ui.pace){ ui.pace=v; $('pace').value=v; showBar(); } }
+  box.addEventListener('pointerdown',function(e){
+    e.preventDefault(); try{box.setPointerCapture(e.pointerId);}catch(x){}
+    drag={x:e.clientX,v:ui.pace,moved:false};
+  });
+  box.addEventListener('pointermove',function(e){
+    if(!drag){return;}
+    e.preventDefault();
+    var dx=e.clientX-drag.x; if(!drag.moved&&Math.abs(dx)<6){return;}
+    drag.moved=true; put(drag.v+dx/rb.getBoundingClientRect().width*100);
+  });
+  box.addEventListener('pointerup',function(e){
+    if(drag&&!drag.moved){ var r=rb.getBoundingClientRect(); put((e.clientX-r.left)/r.width*100); }
+    drag=null;
+  });
+  box.addEventListener('pointercancel',function(){ drag=null; });
+})();
+`);
 // the debrief and the win feed Astrocade's board and the shell's own screens
 code = repN(code, "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n", "  tellStory();  /* Professor Postmortem walks the track just raced (recap.js) */\n  PFP.after(R,won);\n");
 code = repN(code, "function gmStart(){", "function gmStart(){ if(PFP.start){ return PFP.start(); }\n}\nfunction gmStartOld(){");
@@ -58,6 +120,8 @@ const legacy = '// GENERATED by astrocade/build.mjs from check/game/game.html: t
 
 // ---- markup: links would navigate the frame away; the shell's capture stops them, and the footer is dropped (it lives on the About screen)
 markup = markup.replace(/<p class="foot">[\s\S]*?<\/p>/, '');
+markup = repN(markup, '<div class="rb-h"></div><div class="rb-cue"></div>', '<div class="rb-h"></div><div class="rb-cue"></div><div class="rb-goal"></div>');
+markup = repN(markup, '    <div class="ov" id="sing" hidden>', readFileSync(join(HERE, 'tutorial.html'), 'utf8') + '    <div class="ov" id="sing" hidden>');
 
 mkdirSync(join(OUT, 'src'), {recursive: true});
 const w = (f, s) => writeFileSync(join(OUT, f), s);

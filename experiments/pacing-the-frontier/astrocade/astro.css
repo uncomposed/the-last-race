@@ -13,7 +13,17 @@ html.pf-astro #flow{width:100%;height:100%}
 html.pf-astro .wrap{height:100%;gap:8px;max-width:none}
 html.pf-astro .stage{flex:1 1 auto;min-height:0;display:flex}
 html.pf-astro #cv{aspect-ratio:auto;width:100%;height:100%}
-html.pf-astro .wrap>.panel:not(.pace){display:none}  /* the meters are drawn on the track's HUD */
+/* the meters sit between the track and the controls, so the Build you invest visibly flows up from the bar, through the triangle, into them */
+html.pf-astro .wrap>.panel:not(.pace){order:1;padding:6px 10px;flex:none}
+html.pf-astro .wrap>.panel.pace{order:2}
+html.pf-astro .wrap>.panel:not(.pace) .read,html.pf-astro .wrap>.panel:not(.pace) .next{display:none}
+html.pf-astro .wrap>.panel:not(.pace) .meters{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px}
+html.pf-astro .wrap>.panel:not(.pace) .meter{display:flex!important;flex-direction:column;gap:3px;min-width:0}
+html.pf-astro .wrap>.panel:not(.pace) .meter>span:first-child{font:600 12px var(--mono)}
+html.pf-astro .wrap>.panel:not(.pace) .mbar{width:100%;height:12px}
+html.pf-astro .wrap>.panel:not(.pace) .mval{display:none}
+/* the tutorial needs no Back up / Floor it: their row goes to the track, under the coach */
+body.tut-on #btn-back,body.tut-on #btn-fwd{display:none}
 html.pf-astro .panel.pace{margin-top:auto;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:8px;
   grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back jump jump jump jump fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
 html.pf-astro body.chill .panel.pace{grid-template-areas:"pace pace pace pace pace pace pace pace pace pace pace pace" "back back back back back back fwd fwd fwd fwd fwd fwd" "tri tri tri tri tri tri tri tri tri tri tri tri" "pause pause pause new new new maps maps maps chill chill chill"}
@@ -112,3 +122,71 @@ html.pf-astro .gm-help li:nth-child(3){border-left-color:var(--b)}
 html.pf-astro .gm-help li:nth-child(n+5){border-left-color:var(--d)}
 html.pf-astro .gm-help b{font:700 15.5px var(--body);margin-bottom:2px}
 html.pf-astro .gm-help em{font:500 12.5px var(--mono);margin-top:4px}
+
+/* ===== tutorial (tutorial.js; from PR 31): the coach over the top of the track, the cue toward Run, the finish card ===== */
+.tut{--tc:var(--a);position:absolute;left:6px;right:6px;top:6px;z-index:3;padding:7px 10px 8px;display:flex;flex-direction:column;gap:2px;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tc);border-radius:8px;box-shadow:0 2px 12px color-mix(in srgb,var(--ink) 20%,transparent)}
+.tut[hidden]{display:none}
+.tut-top{display:flex;align-items:center;gap:8px;font:500 11.5px var(--mono);color:var(--muted)}
+.tut-dots{display:flex;gap:3px}
+.tut-dots i{display:block;width:14px;height:5px;border-radius:2px;background:var(--line)}
+.tut-dots i.ok{background:var(--muted)} .tut-dots i.cur{background:var(--tc)}
+.tut-n,.tut-wait{white-space:nowrap}
+.tut-wait{padding:1px 6px;border-radius:3px;font-weight:600;color:var(--bg);background:var(--ink)}
+.tut-wait[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){ .tut-wait{animation:tut-blink 1.2s ease-in-out infinite} }
+@keyframes tut-blink{50%{opacity:.55}}
+.tut-skip{margin-left:auto;min-height:32px;padding:2px 4px;background:none;border:0;color:var(--muted);text-decoration:underline;font:500 12.5px var(--mono)}
+.tut-h{font:700 16px/1.2 var(--display);margin:1px 0 0}
+.tut-p{font:400 13.5px/1.35 var(--body);margin:0}
+.tut-p b,.tut-do b{font-weight:600}
+.tut-do{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font:500 12.5px/1.35 var(--mono)}
+.tut-do:empty{display:none}
+.tut-do li{display:flex;align-items:center;gap:8px}
+.tut-do li::before{content:'';flex:none;width:13px;height:13px;border:1.5px solid var(--ink);border-radius:3px;font:700 11px/13px var(--mono);text-align:center}
+.tut-do li.ok{color:var(--muted)}
+.tut-do li.ok::before{content:'\2713';color:var(--bg);background:var(--muted);border-color:var(--muted)}
+.tut-bar{position:relative;height:18px;margin-top:3px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.tut-bar[hidden]{display:none}
+.tut-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--tc);opacity:.85}
+.tut-bar b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.tut-bar b[hidden]{display:none}
+.tut-bar span{position:absolute;left:3px;top:50%;transform:translateY(-50%);padding:0 5px;border-radius:2px;font:600 11.5px/15px var(--mono);color:var(--ink);background:var(--surface)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body.tut-on #btn-maps,body.tut-on #btn-restart,body.tut-on label[for=auto]{visibility:hidden}
+body.cue-run .rb-cue{display:block}
+body.cue-run .rb{box-shadow:0 0 0 2px var(--ink)}
+body.cue-run .rb-cue{margin:-7px 0 0 16px;border-right:0;border-left:10px solid var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  body.cue-run .rb-cue{animation:cue-xr .9s ease-in-out infinite}
+}
+@keyframes cue-xr{0%,100%{transform:translateX(-2px)}50%{transform:translateX(5px)}}
+.rb-goal{display:none;position:absolute;pointer-events:none;top:0;bottom:0;width:8px;background:repeating-linear-gradient(0deg,var(--ink) 0 4px,var(--surface) 4px 8px)}
+body.goal.cue-run .rb-goal{display:block;right:0;border-left:1.5px solid var(--ink)} body.goal.cue-build .rb-goal{display:block;left:0;border-right:1.5px solid var(--ink)}
+@media (prefers-reduced-motion:no-preference){ body.goal .rb-goal{animation:tut-blink 1.2s ease-in-out infinite} }
+.tut-sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font:400 14.5px/1.35 var(--body)}
+.tut-sum li{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:center}
+.tut-sum b{font-weight:600}
+.tut-sum i{display:block;width:18px;height:18px;border-radius:4px}
+.ts-run{background:linear-gradient(90deg,var(--run) 0 55%,var(--bg) 55%);border:1px solid var(--line)}
+.ts-s{background:var(--a)}.ts-h{background:var(--c)}.ts-m{background:var(--b)}
+#tut-end .btns{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+#tut-end .btns button{min-height:56px}
+
+/* ===== the How to play animation (first run): the old game's five-step tour, box-game words ===== */
+.pf-tour{display:flex;flex-direction:column;min-height:667px;gap:10px}
+.pf-tour h1{font:700 30px/1.1 var(--display);margin:8px 0 0}
+.tour{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+.tour canvas{width:100%;aspect-ratio:16/9;display:block}
+.tour-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"cap cap" "dots ctl";gap:6px 10px;align-items:center}
+.tour-cap{grid-area:cap;margin:0;font:600 17px/1.3 var(--body);min-height:2.6em}
+.tour-dots{grid-area:dots;display:flex;gap:4px}
+.tour-dots i{display:block;width:22px;height:6px;border-radius:3px;background:var(--line)}
+.tour-dots i.ok{background:var(--muted)} .tour-dots i.cur{background:var(--a)}
+.tour-ctl{grid-area:ctl;display:flex;gap:6px}
+.tour-ctl button{min-width:54px;min-height:54px;padding:0;font-size:20px}
+.pf-tour .pf-main{margin-top:auto}
+
+/* the bar's own range input keeps keyboard focus, but every pointer goes to the drag surface around it (build.mjs) */
+html.pf-astro #pace{pointer-events:none}
+html.pf-astro .panel.pace{touch-action:none}

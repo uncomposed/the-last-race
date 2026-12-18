@@ -68,6 +68,17 @@ export function mountRoot(css, markup) {
   ROOT.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) e.preventDefault(); }, true);
   // the game sets body classes (playing, chill...): mirror nothing, they already sit on body above the root
 }
+// the effects layer draws in the root's own units (400 wide), but the browser measures in frame pixels: these two convert
+Element.prototype.pfRect = function () {
+  const r = this.getBoundingClientRect(), o = ROOT ? ROOT.getBoundingClientRect() : {left: 0, top: 0};
+  const left = (r.left - o.left) / SCALE, top = (r.top - o.top) / SCALE, width = r.width / SCALE, height = r.height / SCALE;
+  return {left, top, width, height, right: left + width, bottom: top + height, x: left, y: top};
+};
+SVGGraphicsElement.prototype.pfCTM = function () {
+  const m = this.getScreenCTM(); if (!m) return null;
+  const o = ROOT ? ROOT.getBoundingClientRect() : {left: 0, top: 0};
+  return {a: m.a / SCALE, b: m.b / SCALE, c: m.c / SCALE, d: m.d / SCALE, e: (m.e - o.left) / SCALE, f: (m.f - o.top) / SCALE};
+};
 
 const hooks = {};
 export const PFP = {
