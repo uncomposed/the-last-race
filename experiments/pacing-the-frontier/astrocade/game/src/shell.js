@@ -3,7 +3,6 @@
 // The board is Astrocade's one native board, and it counts wins: campaign maps won plus days the daily was won.
 // Private by default: a player is on the board only after pressing Post once; after that a new win updates it.
 import {PFP, store, flush} from './platform.js';
-import {makeIntro} from './intro.js';
 
 const OPT = 'pf-astro-board';
 const X = () => PFP.X;
@@ -43,11 +42,10 @@ function tour() {
 }
 // the first run: a five-second wordless intro, then the tutorial starts by itself (tap to start it sooner)
 function intro() {
-  X().gmShow('<div class="pf-intro-w"><div id="pf-intro-slot"></div><div class="pf-main"><button class="primary pf-play" type="button" data-pf="tut"><span>Play</span></button></div></div>');
-  const a = makeIntro(() => { if (!document.getElementById('gm').hidden) tut(); });
-  document.getElementById('pf-intro-slot').appendChild(a.el); a.play();
+  // the real game on autopilot for a few seconds (TUT.demo, in tutorial.js), then round 1 of the tutorial. A tap skips it
+  X().TUT.demo(() => tut());
 }
-function tut() { clearTimeout(tourT); X().TUT.start(); }
+function tut() { clearTimeout(tourT); X().TUT.start(1); }
 // Play: straight into the next map, racing (no map list, no map card)
 function play() {
   if (!X().TUT.done()) return intro();

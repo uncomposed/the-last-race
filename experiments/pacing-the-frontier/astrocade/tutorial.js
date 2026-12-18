@@ -4,7 +4,7 @@
    TUT: five short steps on a practice map built like every other map (a SEGS entry through segUse), solo, auto-jump on, no strikes.
    Each step holds the race (TUT.hold) until the player moves the control it names, ticked off in a checklist while a cue pulses on that control.
    A fall is a retry from before the box with the meters kept. The finish card goes straight into Act 1. ==== */
-var TUT={on:false,hold:false,fogX:null};  /* on while it runs; hold freezes the race until the player moves the control a step asks for */
+var TUT={on:false,hold:false,fogX:null,speed:1};  /* on while it runs; hold freezes the race until the player moves the control a step asks for */
 function makeTour(){
   var W=320,H=180,GY=62,MONO="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",V=60,S,cur=0,t=0,playing=true,raf=0,last=0,C2={},capNow='',
       RM=PFP.mm('(prefers-reduced-motion: reduce)').matches;
@@ -139,6 +139,12 @@ SEGS.push(TUT_MAP);
   /* the widest box this lab clears cleanly at speed v, by the sim's own flight (sgClearAt) */
   function cleanW(l,v){ var g=box(),lo=0,hi=900,i,c=Object.assign({},g); for(i=0;i<24;i++){ c.W=(lo+hi)/2; if(sgClearAt(l,c,Math.max(v,1))===0){ lo=c.W; } else { hi=c.W; } } return lo; }
   function jumpNow(l){ return cleanW(l,topSpeed(l,true)); }
+  /* round 1: Build goes where the step needs it, the dot gliding there so the player sees it move: fog → Sight, a wall → Height, a box → Max speed */
+  function autoAim(dt){
+    var t=S.k===1?0:S.k===2||S.k===4?1:S.k===3?2:-1,goal=t<0?[34,33,33]:[0,1,2].map(function(i){ return i===t?80:10; }),a=Math.min(1,dt*3),i;
+    for(i=0;i<3;i++){ ui.w[i]+=(goal[i]-ui.w[i])*a; }
+    syncInput(); drawTri();
+  }
   function go3(k,ph){ S.k=k; S.ph=ph; S.t=0; S.bonk=false; }
   function cue(b,t,far){
     document.body.classList.toggle('cue-half',!!S&&S.k===4&&S.ph==='do');
@@ -155,12 +161,16 @@ SEGS.push(TUT_MAP);
     G.rolls=G.rolls.map(function(){ return [.999,.999,.999,.999]; });
     if(keep){ var l=G.labs[0]; l.pts=keep.pts; l.cap=keep.cap; l.x=keep.x; l.bi=keep.bi; }
   }
-  TUT.start=function(){
+  /* two rounds (Cole, 2026-12-18): in round 1 you only slide Run and Build, and the triangle aims Build for you, so you watch where it goes;
+     in round 2 you aim it yourself. One verb at a time */
+  var ROUND=1;
+  TUT.start=function(n){
+    ROUND=n===2?2:1; document.body.classList.toggle('tut-auto',ROUND===1);
     rcStop(); GHOST=null; REC=null; RACE={mode:'tut'}; gmTok++;
     knobs(); build(null);
     running=false; paused=false; acc=0; fresh=false; singShown=true;
     ui.pace=0; ui.w=[34,33,33]; ui.rev=false; ui.fwd=false; $('pace').value=0; showBar(); drawTri();
-    E('gm-where').textContent='Tutorial'; E('gm-title').textContent='Tutorial'; E('gm-q').textContent='';
+    E('gm-where').textContent='Tutorial · round '+ROUND; E('gm-title').textContent='Tutorial'; E('gm-q').textContent='';
     E('gm').hidden=true; E('gm-toast').hidden=true; $('ready').hidden=true; $('sing').hidden=true; fin.hidden=true; el.hidden=false;
     document.body.classList.add('tut-on');
     TUT.on=true; TUT.hold=true; S={k:0,ph:'do',t:0,note:'',nt:0,bonk:false,sized:false,tall:false}; shown=''; lastR=-1; still=0;
@@ -168,11 +178,66 @@ SEGS.push(TUT_MAP);
     sndStarted=true; snd.unlock(); snd.sfx('go');
   };
   TUT.stop=function(){
-    TUT.on=false; TUT.hold=false; TUT.fogX=null; S=null; el.hidden=true; fin.hidden=true; cue(null,-1); PSTRIKES=null; document.body.classList.remove('tut-on');
+    document.body.classList.remove('tut-auto'); TUT.on=false; TUT.hold=false; TUT.fogX=null; S=null; el.hidden=true; fin.hidden=true; cue(null,-1); PSTRIKES=null; document.body.classList.remove('tut-on');
   };
+  /* ---- the intro: a few seconds of the real game on autopilot (Cole, 2026-12-18: the drawn intro did not look like the game).
+     The lab runs into the first wall, a ghost finger slides the bar to Build and the dot up to Height, it grows, then runs and hops over.
+     A tap anywhere skips it. Then round 1 starts */
+  var DEMO=null;
+  function finger(){
+    var f=$('pf-finger'); if(!f){ f=document.createElement('i'); f.id='pf-finger'; f.setAttribute('aria-hidden','true'); }
+    return f;
+  }
+  function fingerAt(el,x,y){  /* x, y as fractions of el's box; the finger lives in the controls panel, placed by the two rects */
+    var f=finger(),host=el.closest('.panel')||el.parentNode,hr,er; if(f.parentNode!==host){ host.style.position='relative'; host.appendChild(f); }
+    hr=host.getBoundingClientRect(); er=el.getBoundingClientRect();
+    f.style.left=((er.left-hr.left+x*er.width)/hr.width*100)+'%'; f.style.top=((er.top-hr.top+y*er.height)/hr.height*100)+'%';
+  }
+  function demoEnd(){
+    if(!DEMO){ return; }
+    var cb=DEMO.cb; DEMO=null; TUT.speed=1; var f=$('pf-finger'); if(f&&f.parentNode){ f.parentNode.removeChild(f); }
+    document.body.classList.remove('tut-demo'); document.removeEventListener('pointerdown',demoSkip,true);
+    running=false; cb&&cb();
+  }
+  function demoSkip(e){ if(DEMO&&DEMO.t>0.3){ e.preventDefault(); e.stopPropagation(); demoEnd(); } }
+  TUT.demo=function(cb){
+    rcStop(); GHOST=null; REC=null; RACE={mode:'tut'}; gmTok++;
+    knobs(); build(null);
+    /* short: it starts near the wall, already moving, a little too short to clear it, so the grow is brief */
+    var l=G.labs[0],wl=wall(0); l.pts=[l.cap*0.7,0,l.cap*0.3]; l.x=wl.x-150; l.v=topSpeed(l,true)*0.8;
+    while(reach(l)<wl.h-7&&l.pts[1]<l.cap){ l.pts[1]+=0.5; }
+    running=false; paused=false; acc=0; fresh=false; singShown=true;
+    ui.pace=100; ui.w=[34,33,33]; ui.rev=false; ui.fwd=false; $('pace').value=100; showBar(); drawTri(); syncInput();
+    E('gm-where').textContent='Tutorial'; E('gm').hidden=true; E('gm-toast').hidden=true; $('ready').hidden=true; $('sing').hidden=true; fin.hidden=true; el.hidden=true;
+    document.body.classList.add('tut-demo');
+    DEMO={t:0,ph:'run',pt:0,cb:cb};
+    document.addEventListener('pointerdown',demoSkip,true);
+    running=true; last=performance.now(); sndStarted=true; snd.unlock();
+  };
+  function demoTick(dt){
+    if(!running||paused){ return; }
+    var D=DEMO,l=G.labs[0],wl=wall(0),rb=$('rb'),tri=$('tri'),i,xy;
+    D.t+=dt; D.pt+=dt; l.capUntil=-1e9;
+    TUT.speed=D.ph==='grow'?1.8:D.ph==='build'||D.ph==='aim'?1:1.3;  /* fast-forward the dull parts so the whole clip is about six seconds */
+    function ph(p){ D.ph=p; D.pt=0; }
+    function bar(v,speed){ ui.pace+=(v-ui.pace)*Math.min(1,dt*speed); if(Math.abs(v-ui.pace)<1){ ui.pace=v; } $('pace').value=Math.round(ui.pace); showBar(); fingerAt(rb,ui.pace/100,0.5); }
+    function aim(t){ var goal=[0,1,2].map(function(j){ return j===t?84:8; }); for(i=0;i<3;i++){ ui.w[i]+=(goal[i]-ui.w[i])*Math.min(1,dt*4); } xy=triPos(ui.w); fingerAt(tri,xy[0]/260,xy[1]/214); drawTri(); }
+    if(D.ph==='run'){ bar(100,8); if(l.crash>0||(wl.x-l.x<34&&reach(l)<wl.h)){ ph('build'); } }
+    else if(D.ph==='build'){ bar(0,9); if(D.pt>0.6){ ph('aim'); } }
+    else if(D.ph==='aim'){ aim(1); if(D.pt>1.0){ ph('grow'); } }
+    else if(D.ph==='grow'){ aim(1); if(reach(l)>=wl.h+2){ ph('go'); } }
+    else if(D.ph==='go'){ bar(100,7); if(l.x>wl.x+70){ ph('end'); } }
+    else if(D.pt>0.6){ demoEnd(); return; }
+    if(D.t>14){ demoEnd(); return; }
+    syncInput();
+  }
   TUT.done=function(){ return localStorage.getItem(KEY)!==null; };
   TUT.over=function(){
     var r=G.result,l=G.labs[0];
+    if(r&&r.type==='win'&&r.winner===l&&ROUND===1){
+      TUT.hold=false; el.hidden=true; cue(null,-1); fin.hidden=false; cardAt=performance.now(); fin.classList.add('r1'); $('tut-end-h').textContent='Round 2: you aim Build'; $('tut-go').textContent='Go'; return;
+    }
+    fin.classList.remove('r1'); $('tut-end-h').textContent='You\'re ready'; $('tut-go').textContent='Start your first race';
     if(r&&r.type==='win'&&r.winner===l){
       localStorage.setItem(KEY,new Date().toISOString().slice(0,10));
       TUT.hold=false; el.hidden=true; cue(null,-1); fin.hidden=false; cardAt=performance.now();
@@ -187,14 +252,16 @@ SEGS.push(TUT_MAP);
   function tick(now){
     var dt=Math.min(0.1,(now-prev)/1000); prev=now;
     requestAnimationFrame(tick);
+    if(DEMO){ demoTick(dt); return; }
     if(!TUT.on||!S||!fin.hidden||!running||paused){ return; }
     S.t+=dt; if(S.nt>0&&!TUT.hold){ S.nt-=dt; if(S.nt<=0){ S.note=''; } }
     G.labs[0].capUntil=-1e9;  /* no speed cap after a bonk here: the forced split would block the lesson */
+    if(ROUND===1){ autoAim(dt); }
     var l=G.labs[0],g=box(),r=runPct(),B='Bar',o={h:'',p:'',list:[],bar:null,cb:null,ct:-1,hold:false,far:false},a,b,k0=S.k,ph0=S.ph;
     if(r!==lastR){ lastR=r; still=0; } else { still+=dt; }
     function need(txt,ok,cb,ct,part){
       if(cb&&!part&&!ok){ txt+=' (now '+Math.round(cb==='run'?r:100-r)+'%)'; }
-      o.list.push([txt,ok]);
+      o.list.push([txt,ok,!cb&&ct>=0]);
       if(!ok&&!o.cb&&o.ct<0){ if(cb){ o.cb=cb; o.far=!part; } else { o.ct=ct; } }
       return ok;
     }
@@ -220,11 +287,11 @@ SEGS.push(TUT_MAP);
       var tx=S.sw?wall(0).x+4:box().x+box().W/2,known=S.sw?knowsBar(l,1):knowsGap(l,0);
       if(known&&S.ph!=='seen'){ if(S.sw){ go3(1,'seen'); } else { go3(3,'do'); } }
       else if(S.ph==='do'){
-        fx=tx; o.hold=true; o.h='What is in the fog? Build <b>\uD83D\uDC41\uFE0F Sight</b>';
+        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
         a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
         if(a&&b){ go3(1,'grow'); }
       } else if(S.ph==='grow'){
-        fx=tx; o.h='Growing <b>\uD83D\uDC41\uFE0F Sight</b>';
+        fx=tx; o.h='Growing <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
         keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
         o.bar={f:sightRange(l)/(tx-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
       } else {
@@ -235,11 +302,11 @@ SEGS.push(TUT_MAP);
     } else if(S.k===2){
       var gh=wall(0).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Too tall! Build <b>\u2B06\uFE0F Height</b>';
+        o.hold=true; o.h='Too tall! Build <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
         a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
         if(a&&b){ go3(2,'grow'); }
       } else if(S.ph==='grow'){
-        o.h='Growing <b>\u2B06\uFE0F Height</b>';
+        o.h='Growing <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
         keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
         meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
         if(reach(l)>=gh){ go3(2,'clear'); }
@@ -265,12 +332,12 @@ SEGS.push(TUT_MAP);
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='Too wide! Build <b>\uD83D\uDCA8 Max speed</b>';
+          o.hold=true; o.h='Too wide! Build <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
           a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Growing <b>\uD83D\uDCA8 Max speed</b>';
+        o.h='Growing <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
         keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
         meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
@@ -292,7 +359,7 @@ SEGS.push(TUT_MAP);
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
         if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }  /* tall enough after the bonk: back to Run, or the player waits on Build forever */
-        o.h=S.bonk?'Bonk! More <b>\uD83D\uDD28 Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
+        o.h=S.bonk?'Bonk! More <b><i class="pf-g" style="color:var(--ink)">\u25A0</i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
         if(S.bonk){ keep(r<=15,'Build','build'); } else if(S.up){ need('Run',r>=70,'run'); }
         meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
@@ -302,6 +369,7 @@ SEGS.push(TUT_MAP);
       }
     }
     if(S.k!==k0||S.ph!==ph0){ return; }
+    if(ROUND===1){ o.ct=-1; o.list=o.list.filter(function(d){ return !d[2]; }); }
     TUT.hold=o.hold;
     var nudge=o.hold&&o.far&&still>2.5&&r>5&&r<95?'All the way!':'';
     TUT.k=S.k; TUT.fogX=fx;
@@ -313,7 +381,7 @@ SEGS.push(TUT_MAP);
         key=S.k+o.h+p+li+o.hold;
     if(key!==shown){
       shown=key;
-      $('tut-n').textContent=(S.k+1)+' of 5 · '+NAMES[S.k];
+      $('tut-n').textContent='R'+ROUND+' · '+(S.k+1)+' of 5 · '+NAMES[S.k];
       $('tut-wait').hidden=!o.hold;
       $('tut-h').innerHTML=o.h; $('tut-p').innerHTML=p; $('tut-do').innerHTML=li;
     }
@@ -324,7 +392,7 @@ SEGS.push(TUT_MAP);
   requestAnimationFrame(tick);
   /* the finish card and Skip both go straight into Act 1, Map 1, racing: no map list, no map card */
   function first(){ TUT.stop(); gmCampRace(1,1); go(); }
-  $('tut-go').addEventListener('click',first);
+  $('tut-go').addEventListener('click',function(){ if(fin.classList.contains('r1')){ fin.classList.remove('r1'); TUT.start(2); } else { first(); } });
   $('tut-skip').addEventListener('click',function(){ localStorage.setItem(KEY,'skipped'); GS.help=1; gmSave(); first(); });
-  $('tut-again').addEventListener('click',TUT.start);
+  $('tut-again').addEventListener('click',function(){ TUT.start(1); });
 })();

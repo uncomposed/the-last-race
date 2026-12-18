@@ -22,10 +22,12 @@ document.addEventListener('click',function(e){
   if(tid&&u&&tid.getAttribute('data-src')!==u){ tid.setAttribute('data-src',u); var p=document.createElement('span'); p.className='pf-src'; p.textContent='Source: '+(real.title?real.title+', ':'')+u; tid.appendChild(p); }
 });
 
-/* symbols on the triangle's corner labels, before each word (Sight, Height, Max speed) */
+/* marks on the triangle's corner labels: a small shape in the stat's colour before each word */
 (function(){
-  var ic={'Sight':'\uD83D\uDC41\uFE0F ','Height':'\u2B06\uFE0F ','Max speed':'\uD83D\uDCA8 '};
+  var ic={'Sight':['\u25C9','var(--a)'],'Height':['\u25B2','var(--c)'],'Max speed':['\u00BB','var(--b)']};
   Array.prototype.forEach.call(document.querySelectorAll('.t-lbl'),function(t){
-    Array.prototype.forEach.call(t.childNodes,function(n){ if(n.nodeType===3){ var w=n.nodeValue.trim(); if(ic[w]){ n.nodeValue=ic[w]+n.nodeValue.replace(/^\s+/,''); } } });
+    Array.prototype.slice.call(t.childNodes).forEach(function(n){ if(n.nodeType===3){ var w=n.nodeValue.trim(),m=ic[w]; if(m){
+      var ts=document.createElementNS('http://www.w3.org/2000/svg','tspan'); ts.textContent=m[0]+' '; ts.setAttribute('style','fill:'+m[1]+';font-weight:700');
+      n.nodeValue=n.nodeValue.replace(/^\s+/,''); t.insertBefore(ts,n); } } });
   });
 })();

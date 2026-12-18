@@ -230,6 +230,17 @@ html.pf-touch #tri-keys,html.pf-touch #tri-mk .t-key,html.pf-touch .tri .kn{disp
 
 /* the coach stays hidden when the finish card shows (.tut's display:flex beat the hidden attribute: the two overlapped) */
 .tut[hidden]{display:none!important}
-/* symbols beside the words: Run, Build, Sight, Height, Max speed */
-#rb-lr .w::before{content:'\1F3C3\FE0F  '}#rb-lb .w::before{content:'\1F528  '}
-.meter.sight>span:first-child::before{content:'\1F441\FE0F  '}.meter.height>span:first-child::before{content:'\2B06\FE0F  '}.meter.max>span:first-child::before{content:'\1F4A8  '}
+/* the stats' marks: a small shape in each stat's own colour, in the game's monospace (emoji clashed with the look) */
+.pf-g{font-style:normal;font-weight:700}
+#rb-lr .w::before{content:'\25B6  ';color:var(--run)}#rb-lb .w::before{content:'\25A0  ';color:var(--ink)}
+.meter>span:first-child::before{font-weight:700}
+.meter.sight>span:first-child::before{content:'\25C9  ';color:var(--a)}.meter.height>span:first-child::before{content:'\25B2  ';color:var(--c)}.meter.max>span:first-child::before{content:'\00BB  ';color:var(--b)}
+
+/* tutorial round 1: the triangle aims itself. It stays visible (the lesson is watching the dot) but takes no input, with an "Auto" tag */
+body.tut-auto #tri{pointer-events:none}
+body.tut-auto .tri{position:relative}body.tut-auto .tri::after{content:'AUTO';position:absolute;right:8px;top:6px;font:700 11px var(--mono);letter-spacing:.12em;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:4px}
+#tut-end.r1 .tut-sum,#tut-end.r1 #tut-again{display:none}
+
+/* the intro demo: the real race on autopilot, a ghost finger on the control it is using, no coach */
+#pf-finger{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid var(--ink);box-shadow:0 0 0 6px rgba(255,255,255,.08);pointer-events:none;z-index:5;transition:left .08s linear,top .08s linear;animation:pf-tap 0.9s ease-in-out infinite}
+@keyframes pf-tap{50%{transform:scale(.85)}}
