@@ -58,7 +58,8 @@ code = repN(code, "if(G.over){running=false;endScreen();break;}", "if(G.over){ru
 code = repN(code, "    ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx.fillStyle='rgba('+frgb+',0.7)'; ctx.fillRect(fx0+48*U,GY-GY/Z,VW,H/Z);\n",
   "    ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx.fillStyle='rgba('+frgb+',0.7)'; ctx.fillRect(fx0+48*U,GY-GY/Z,VW,H/Z);\n" +
   "    if(TUT.on){ ctx.strokeStyle=COL.a; ctx.lineWidth=(1/Z)*1.5; ctx.setLineDash([4*U,4*U]); ctx.beginPath(); ctx.moveTo(fx0,GY); ctx.lineTo(fx0,GY-C.JUMP-20); ctx.stroke(); ctx.setLineDash([]);\n" +
-  "      ctx.fillStyle=COL.muted; ctx.font=(11/Z).toFixed(2)+'px \"IBM Plex Mono\",monospace'; ctx.textAlign='left'; ctx.fillText('fog',fx0+12*U,GY-12*U); }\n");
+  "      ctx.fillStyle=COL.muted; ctx.font=(11/Z).toFixed(2)+'px \"IBM Plex Mono\",monospace'; ctx.textAlign='left'; ctx.fillText('fog',fx0+12*U,GY-12*U);\n" +
+  "      if(TUT.fogQ&&!knowsGap(tgt,0)){ var qx=Math.min(G.gaps[0].x-cam+G.gaps[0].W/2,(fx0+VW)/2); ctx.fillStyle=COL.ink; ctx.globalAlpha=0.85; ctx.font='700 '+(34/Z).toFixed(1)+'px \\\"Pixelify Sans\\\",monospace'; ctx.textAlign='center'; ctx.fillText('?',qx,GY-10*U); ctx.globalAlpha=1; } }\n");
 code = repN(code, "    if(G!==hG){ hG=G; began=false;", "    if(TUT.on){ hG=G; if(cur){ hide(); } q=[]; requestAnimationFrame(tick); return; }  /* the tutorial coaches instead, and owns the cues */\n    if(G!==hG){ hG=G; began=false;");
 code = repN(code, "gmBoot();\n", readFileSync(join(HERE, 'tutorial.js'), 'utf8') + "\nPFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go});\ngmBoot();\n");
 // the track canvas re-measures whenever its box changes (Astrocade's frame and the play layout settle after boot, with no window resize): else its buffer stretches

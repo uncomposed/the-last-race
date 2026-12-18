@@ -190,3 +190,24 @@ body.goal.cue-run .rb-goal{display:block;right:0;border-left:1.5px solid var(--i
 /* the bar's own range input keeps keyboard focus, but every pointer goes to the drag surface around it (build.mjs) */
 html.pf-astro #pace{pointer-events:none}
 html.pf-astro .panel.pace{touch-action:none}
+
+/* no reading needed (Cole, 2026-12-18): the coach is a headline; the checklist is gone; the cues are big and bounce */
+.tut-do{display:none!important}
+.tut-p:empty{display:none}
+.tut-h{font-size:19px}
+html.pf-astro .rb-cue{width:auto;height:auto;border:0!important;margin:0!important;top:50%;font:900 26px/1 var(--body);letter-spacing:-6px;color:#fff;
+  text-shadow:0 0 3px #000,0 0 6px #000;z-index:3;transform:translateY(-50%)}
+html.pf-astro body.cue-build .rb-cue::before{content:'\25C0\25C0'}
+html.pf-astro body.cue-run .rb-cue::before{content:'\25B6\25B6'}
+html.pf-astro body.cue-build .rb-cue{left:auto;right:calc(100% - var(--hx) + 14px)}
+html.pf-astro body.cue-run .rb-cue{left:calc(var(--hx) + 14px)}
+html.pf-astro body.cue-build .rb-cue{animation:pf-cue-l .7s ease-in-out infinite}
+html.pf-astro body.cue-run .rb-cue{animation:pf-cue-r .7s ease-in-out infinite}
+@keyframes pf-cue-l{0%,100%{transform:translate(4px,-50%)}50%{transform:translate(-14px,-50%)}}
+@keyframes pf-cue-r{0%,100%{transform:translate(-4px,-50%)}50%{transform:translate(14px,-50%)}}
+html.pf-astro body.cue-run .rb,html.pf-astro body.cue-build .rb{box-shadow:0 0 0 3px var(--ink)}
+#tri-cue{fill:none;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:pf-ring .8s ease-in-out infinite}
+@keyframes pf-ring{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.9);opacity:.35}}
+/* "Run and Build at once": the bar shows where to stop, a bright band across its middle */
+body.cue-half .rb-goal{display:block;left:30%;width:35%;background:color-mix(in srgb,#fff 28%,transparent);border-left:2px solid #fff;border-right:2px solid #fff}
+@media (prefers-reduced-motion:no-preference){ body.cue-half .rb-goal{animation:tut-blink 1s ease-in-out infinite} }

@@ -141,6 +141,7 @@ SEGS.push(TUT_MAP);
   function jumpNow(l){ return cleanW(l,topSpeed(l,true)); }
   function go3(k,ph){ S.k=k; S.ph=ph; S.t=0; S.bonk=false; }
   function cue(b,t,far){
+    document.body.classList.toggle('cue-half',!!S&&S.k===4&&S.ph==='do');
     document.body.classList.toggle('cue-run',b==='run'); document.body.classList.toggle('cue-build',b==='build'); document.body.classList.toggle('goal',!!b&&!!far);
     var c=$('tri-cue');
     if(t>=0){ c.setAttribute('cx',TV[t][0]); c.setAttribute('cy',TV[t][1]); c.style.stroke=TC[t]; }
@@ -162,7 +163,7 @@ SEGS.push(TUT_MAP);
     E('gm-where').textContent='Tutorial'; E('gm-title').textContent='Tutorial'; E('gm-q').textContent='';
     E('gm').hidden=true; E('gm-toast').hidden=true; $('ready').hidden=true; $('sing').hidden=true; fin.hidden=true; el.hidden=false;
     document.body.classList.add('tut-on');
-    TUT.on=true; TUT.hold=true; S={k:0,ph:'do',t:0,note:'',nt:0,bonk:false}; shown=''; lastR=-1; still=0;
+    TUT.on=true; TUT.hold=true; S={k:0,ph:'do',t:0,note:'',nt:0,bonk:false,sized:false,tall:false}; shown=''; lastR=-1; still=0;
     running=true; last=performance.now(); $('btn-pause').textContent='Pause';
     sndStarted=true; snd.unlock(); snd.sfx('go');
   };
@@ -179,15 +180,16 @@ SEGS.push(TUT_MAP);
       return;
     }
     /* a fall: back before the box, meters kept, and the box step again */
-    var keep={pts:l.pts.slice(),cap:l.cap,x:box().x-210,bi:2},w=box().W;
-    build(keep); box().W=w; running=true; last=performance.now();
-    go3(3,'do'); S.note='You fell. In a race, that can end it for every lab. Try again.'; S.nt=7;
+    var keep={pts:l.pts.slice(),cap:l.cap,x:box().x-210,bi:2},w=box().W,wx=wall(1).x,fx=G.finish;
+    build(keep); box().W=w; wall(1).x=wx; G.finish=fx; running=true; last=performance.now();
+    go3(3,'do'); S.sized=true; S.note='Fell! Try again'; S.nt=4;
   };
   function tick(now){
     var dt=Math.min(0.1,(now-prev)/1000); prev=now;
     requestAnimationFrame(tick);
     if(!TUT.on||!S||!fin.hidden||!running||paused){ return; }
     S.t+=dt; if(S.nt>0&&!TUT.hold){ S.nt-=dt; if(S.nt<=0){ S.note=''; } }
+    G.labs[0].capUntil=-1e9;  /* no speed cap after a bonk here: the forced split would block the lesson */
     var l=G.labs[0],g=box(),r=runPct(),B='Bar',o={h:'',p:'',list:[],bar:null,cb:null,ct:-1,hold:false,far:false},a,b,k0=S.k,ph0=S.ph;
     if(r!==lastR){ lastR=r; still=0; } else { still+=dt; }
     function need(txt,ok,cb,ct,part){
@@ -199,103 +201,105 @@ SEGS.push(TUT_MAP);
     function toBuild(){ return need('Bar all the way to Build',r<=15,'build'); }
     function keep(ok,txt,cb,ct){ if(!ok){ need(txt,false,cb,ct,true); } }
     function meter(v,target,txt){ o.bar={f:v/(target*1.25),txt:txt,mark:true}; }
+    /* nothing is asked about an obstacle until it is on screen: the player meets it first (Cole, 2026-12-18). Words are a short headline; the cues carry the how */
+    var onScreen=260;
     if(S.k===0){
       if(S.ph==='do'){
-        o.hold=true; o.h='This bar is your engine.'; o.p='Slide the bar all the way to <b>Run</b>.';
-        if(need('Bar all the way to Run',r>=85,'run')){ go3(0,'go'); }
+        o.hold=true; o.h='Slide to Run';
+        if(need('Run',r>=85,'run')){ go3(0,'go'); }
       } else {
-        o.h='Run moves you.'; o.p='The more Run, the faster you go, and the less is left to Build.';
-        if(l.x>=wall(0).x-125){ go3(1,'do'); }
+        o.h='Go!';
+        if(l.bi>1){ go3(1,'pay'); }
+        else if(l.crash>0){ go3(1,'do'); }  /* you met the wall: bonk, then the lesson */
       }
     } else if(S.k===1){
       var gh=wall(0).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='A wall. Too tall to jump.'; o.p='To get taller, you have to <b>Build</b>.';
-        a=toBuild(); b=need('Dot to Height',share(1)>=0.55,null,1);
+        o.hold=true; o.h='Too tall! Build <b>Height</b>';
+        a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
         if(a&&b){ go3(1,'grow'); }
       } else if(S.ph==='grow'){
-        if(l.crash>0){ S.bonk=true; }
-        o.h='Build grows your meters.';
-        o.p=S.bonk?'Bonk! Not tall enough yet. Build a little more Height.':'You slow down, and <b>Height</b> climbs. Your reach is the dotted line.';
-        keep(r<=15,'Keep the bar on Build','build'); keep(share(1)>=0.4,'Keep the dot near Height',null,1);
-        meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' · need '+(gh-C.JUMP));
+        o.h='Growing <b>Height</b>';
+        keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
+        meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
         if(reach(l)>=gh){ go3(1,'clear'); }
       } else if(S.ph==='clear'){
-        o.h='Tall enough!'; o.p='Back to <b>Run</b>. Your lab jumps by itself.';
-        need('Bar all the way to Run',r>=70,'run');
+        o.h='Tall enough! Run';
+        need('Run',r>=70,'run');
         if(l.bi>1){ go3(1,'pay'); }
       } else {
-        o.h='Height gets you over walls.'; o.p='But while you Build, you barely move. That is the trade.';
-        if(S.t>4&&r<50){ need('Bar all the way back to Run',false,'run'); }
-        if(l.x>=wall(0).x+200){ go3(2,'do'); }
+        o.h='Over!';
+        if(S.t>3&&r<50){ need('Run',false,'run'); }
+        if(knowsGap(l,0)){ go3(3,'do'); }
+        else if(box().x-l.x<=onScreen){ go3(2,'do'); }
       }
     } else if(S.k===2){
-      if(knowsGap(l,0)){  /* sized as it comes into view: wider than your clean jump now, inside what a full Max speed meter clears */
+      if(knowsGap(l,0)){ go3(3,'do'); }
+      else if(S.ph==='do'){
+        o.hold=true; o.h='What is in the fog? Build <b>Sight</b>';
+        a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
+        if(a&&b){ go3(2,'grow'); }
+      } else {
+        o.h='Growing <b>Sight</b>';
+        keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
+        o.bar={f:sightRange(l)/(box().x-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
+      }
+    } else if(S.k===3){
+      if(!S.sized){  /* sized as it comes into view: wider than your clean jump now, inside what a full Max speed meter clears */
+        S.sized=true;
         var v0=topSpeed(l,true),pm=l.pts[2],full;
         l.pts[2]=l.cap; full=cleanW(l,topSpeed(l,true)); l.pts[2]=pm;
         g.W=Math.round(Math.max(60,Math.min(cleanW(l,v0)*1.35,full*0.8)));
         wall(1).x=g.x+g.W+640; G.finish=wall(1).x+210;
-        go3(3,'do');
       }
-      else if(S.ph==='do'){
-        o.hold=true; o.h='Fog ahead.'; o.p='You only see as far as your <b>Sight</b>. A box could be hiding in there.';
-        a=toBuild(); b=need('Dot to Sight',share(0)>=0.55,null,0);
-        if(a&&b){ go3(2,'grow'); }
-      } else {
-        o.h='Push back the fog.'; o.p='<b>Sight</b> shows danger while there is still room to stop.';
-        keep(r<=15,'Keep the bar on Build','build'); keep(share(0)>=0.4,'Keep the dot near Sight',null,0);
-        o.bar={f:sightRange(l)/400,txt:'You see '+Math.round(sightRange(l))+' ahead'};
-      }
-    } else if(S.k===3){
       var gw=Math.round(g.W),J=jumpNow(l);
-      if(l.gi>0&&S.ph!=='pay'){ go3(3,'pay'); if(l.sag){ S.note='Scraped across: you made it, but lost Height.'; S.nt=5; } }
+      if(l.gi>0&&S.ph!=='pay'){ go3(3,'pay'); }
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='There it is: a box.'; o.p='Too wide. At top speed you clear <b>'+Math.round(J)+'</b>. The box is <b>'+gw+'</b>.';
-          a=toBuild(); b=need('Dot to Max speed',share(2)>=0.55,null,2);
+          o.hold=true; o.h='Too wide! Build <b>Max speed</b>';
+          a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Max speed stretches your jump.'; o.p='The faster you hit the edge, the further you fly.';
-        keep(r<=15,'Keep the bar on Build','build'); keep(share(2)>=0.4,'Keep the dot near Max speed',null,2);
-        meter(J,gw,'Clear '+Math.round(J)+' · box '+gw);
+        o.h='Growing <b>Max speed</b>';
+        keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
+        meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
       } else if(S.ph==='go'){
-        o.h='Fast enough.'; o.p='Now <b>Run</b> at it. You jump at the edge by yourself.';
-        need('Bar all the way to Run',r>=70,'run');
+        o.h='Fast enough! Run';
+        need('Run',r>=70,'run');
       } else {
-        o.h='Over!'; o.p='<b>Max speed</b> carries you across boxes. In a real race, a fall can end it for every lab.';
-        if(S.t>3&&r<50){ need('Bar all the way back to Run',false,'run'); }
-        if(S.t>=2.5&&l.x>=g.x+g.W+60){
-          var wb=wall(1); wb.h=Math.round(Math.max(wb.h,reach(l)+12)); wb.pub=true;
-          go3(4,'do');
-        }
+        o.h=l.sag?'Scraped over!':'Over!';
+        if(S.t>3&&r<50){ need('Run',false,'run'); }
+        var wb=wall(1); if(!S.tall){ S.tall=true; wb.h=Math.round(Math.max(wb.h,reach(l)+10)); }
+        if(wb.x-l.x<=Math.min(sightRange(l),onScreen)){ go3(4,'do'); }
       }
     } else {
       var wh=wall(1).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Now do both at once.'; o.p='Another wall. No need to stop: keep moving and grow.';
-        a=need('Bar near the middle',r>=30&&r<=65,r>65?'build':'run',-1,true); b=need('Dot to Height',share(1)>=0.5,null,1);
+        o.hold=true; o.h='Run and Build at once';
+        a=need('Half',r>=30&&r<=65,r>65?'build':'run',-1,true); b=need('Height',share(1)>=0.5,null,1);
         if(a&&b){ go3(4,'grow'); }
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
-        o.h='Run and Build together.';
-        o.p=S.bonk?'Bonk. Too much Run to grow in time. Try a little more Build.':'Slower, but still moving, and <b>Height</b> keeps growing.';
-        meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' · need '+Math.round(wh-C.JUMP));
+        o.h=S.bonk?'Bonk! More <b>Build</b>':'Keep moving, keep growing';
+        if(S.bonk){ keep(r<=15,'Build','build'); }
+        meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
       } else {
-        o.h='That is the race.'; o.p='Run when the way is clear. Build when it is not. Point the dot at what comes next.';
-        if(r<50){ need('Bar all the way to Run for the finish',false,'run'); }
+        o.h='Run to the finish!';
+        if(r<70){ need('Run',false,'run'); }
       }
     }
     if(S.k!==k0||S.ph!==ph0){ return; }
     TUT.hold=o.hold;
-    var nudge=o.hold&&o.far&&still>2.5&&r>5&&r<95?'Not all the way yet. Keep going to '+(o.cb==='run'?'Run':'Build')+'.':'';
+    var nudge=o.hold&&o.far&&still>2.5&&r>5&&r<95?'All the way!':'';
+    TUT.k=S.k; TUT.fogQ=S.k===2;
     el.style.setProperty('--tc',COLS[S.k]);
     var ds=$('tut-dots').children,i;
     for(i=0;i<ds.length;i++){ ds[i].className=i<S.k?'ok':(i===S.k?'cur':''); }
-    var p=(nudge?'<b>'+nudge+'</b> ':S.note?'<b>'+S.note+'</b> ':'')+o.p,
+    var p=nudge?'<b>'+nudge+'</b>':S.note?'<b>'+S.note+'</b>':'',
         li=o.list.map(function(d){ return '<li'+(d[1]?' class="ok"':'')+'>'+d[0]+(d[1]?'<span class="sr-only"> (done)</span>':'')+'</li>'; }).join(''),
         key=S.k+o.h+p+li+o.hold;
     if(key!==shown){
