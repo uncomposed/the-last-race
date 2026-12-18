@@ -5252,11 +5252,11 @@ SEGS.push(TUT_MAP);
       var tx=S.sw?wall(0).x+4:box().x+box().W/2,known=S.sw?knowsBar(l,1):knowsGap(l,0);
       if(known&&S.ph!=='seen'){ if(S.sw){ go3(1,'seen'); } else { go3(3,'do'); } }
       else if(S.ph==='do'){
-        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
+        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
         a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
         if(a&&b){ go3(1,'grow'); }
       } else if(S.ph==='grow'){
-        fx=tx; o.h='Growing <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
+        fx=tx; o.h='Growing <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
         keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
         o.bar={f:sightRange(l)/(tx-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
       } else {
@@ -5267,11 +5267,11 @@ SEGS.push(TUT_MAP);
     } else if(S.k===2){
       var gh=wall(0).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Too tall! Build <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
+        o.hold=true; o.h='Too tall! Build <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
         a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
         if(a&&b){ go3(2,'grow'); }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
+        o.h='Growing <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
         keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
         meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
         if(reach(l)>=gh){ go3(2,'clear'); }
@@ -5297,12 +5297,12 @@ SEGS.push(TUT_MAP);
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='Too wide! Build <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
+          o.hold=true; o.h='Too wide! Build <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
           a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
+        o.h='Growing <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
         keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
         meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
@@ -5324,7 +5324,7 @@ SEGS.push(TUT_MAP);
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
         if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }  /* tall enough after the bonk: back to Run, or the player waits on Build forever */
-        o.h=S.bonk?'Bonk! More <b><i class="pf-g" style="color:var(--ink)">\u25A0</i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
+        o.h=S.bonk?'Bonk! More <b><i class="pf-ic pf-ic-build" style="color:var(--ink)"></i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
         if(S.bonk){ keep(r<=15,'Build','build'); } else if(S.up){ need('Run',r>=70,'run'); }
         meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
@@ -5385,15 +5385,44 @@ document.addEventListener('click',function(e){
   if(tid&&u&&tid.getAttribute('data-src')!==u){ tid.setAttribute('data-src',u); var p=document.createElement('span'); p.className='pf-src'; p.textContent='Source: '+(real.title?real.title+', ':'')+u; tid.appendChild(p); }
 });
 
-/* marks on the triangle's corner labels: a small shape in the stat's colour before each word */
+/* the stats' icons (Cole, 2026-12-18): line drawings in each stat's colour, the same stroke as the shell's buttons.
+   Run is a runner, Build a hammer, Height a building, Sight an eye, Max speed speed lines. One source: CSS masks for HTML,
+   the same paths drawn into the triangle's SVG beside its corner words */
+var PFIC={
+  run:'<circle cx="15" cy="4.5" r="2"/><path d="M14 7.5l-2.5 6M14 8.5l3 2.5 3-.5M13 8.5l-3.5 1-2 3M11.5 13.5l-3.5 3-3.5-.5M11.5 13.5l3 3-1 4.5"/>',
+  build:'<path d="M5 21l9-9"/><path d="M11.5 4.5l3-1.5 6.5 6.5-1.5 3z"/>',
+  height:'<path d="M3 21h18"/><rect x="7" y="3" width="10" height="18" rx="1"/><path d="M10 7h1M13 7h1M10 11h1M13 11h1M10 15h1M13 15h1"/>',
+  sight:'<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  speed:'<path d="M2 8h7M1 12h9M2 16h7"/><path d="M13 6l6 6-6 6M17 6l6 6-6 6" transform="translate(-2 0)"/>'
+};
 (function(){
-  var ic={'Sight':['\u25C9','var(--a)'],'Height':['\u25B2','var(--c)'],'Max speed':['\u00BB','var(--b)']};
-  Array.prototype.forEach.call(document.querySelectorAll('.t-lbl'),function(t){
-    Array.prototype.slice.call(t.childNodes).forEach(function(n){ if(n.nodeType===3){ var w=n.nodeValue.trim(),m=ic[w]; if(m){
-      var ts=document.createElementNS('http://www.w3.org/2000/svg','tspan'); ts.textContent=m[0]+' '; ts.setAttribute('style','fill:'+m[1]+';font-weight:700');
-      n.nodeValue=n.nodeValue.replace(/^\s+/,''); t.insertBefore(ts,n); } } });
-  });
+  var css='.pf-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}\n',k;
+  for(k in PFIC){
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+PFIC[k]+'</svg>';
+    var u='url("data:image/svg+xml,'+encodeURIComponent(svg).replace(/'/g,'%27')+'")';
+    css+=':root{--ic-'+k+':'+u+'}\n.pf-ic-'+k+'{--m:var(--ic-'+k+')}\n';
+  }
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 })();
+/* in the triangle: an icon left of each corner word (placed by the word's box, again whenever the percentages redraw) */
+function pfTriIcons(){
+  var map={'Sight':['sight','var(--a)'],'Height':['height','var(--c)'],'Max speed':['speed','var(--b)']},svg=$('tri');
+  Array.prototype.forEach.call(document.querySelectorAll('.t-lbl'),function(t){
+    var w=null; Array.prototype.forEach.call(t.childNodes,function(n){ if(n.nodeType===3&&map[n.nodeValue.trim()]){ w=n.nodeValue.trim(); } });
+    if(!w){ return; }
+    var g=t.pfIcon;
+    if(!g){
+      g=document.createElementNS('http://www.w3.org/2000/svg','svg'); g.setAttribute('viewBox','0 0 24 24'); g.setAttribute('width','13'); g.setAttribute('height','13');
+      g.setAttribute('fill','none'); g.setAttribute('stroke-width','2.2'); g.setAttribute('stroke-linecap','round'); g.setAttribute('stroke-linejoin','round'); g.setAttribute('pointer-events','none');
+      g.style.stroke=map[w][1]; g.innerHTML=PFIC[map[w][0]]; t.parentNode.insertBefore(g,t.nextSibling); t.pfIcon=g;
+      if(t.getAttribute('text-anchor')==='start'){ t.setAttribute('x',+t.getAttribute('x')+16); }  /* make room at the left edge */
+    }
+    var b; try{ b=t.getBBox(); }catch(e){ return; }
+    g.setAttribute('x',b.x-16); g.setAttribute('y',b.y+b.height/2-6.5);
+  });
+}
+pfTriIcons(); setTimeout(pfTriIcons,300);
+(function(){ var mo=new MutationObserver(pfTriIcons); Array.prototype.forEach.call(document.querySelectorAll('.t-lbl .pc'),function(p){ mo.observe(p,{childList:true,characterData:true,subtree:true}); }); })();
 
 PFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go,freeRace:freeRace,race:function(){ return RACE; },raceT:function(){ return G.t; }});
 PFP.expose({gmShow:gmShow,gmCamp:gmCamp,gmDailyCard:gmDailyCard,gmHelp:gmHelp,gmAwards:gmAwards,gmToday:gmToday,gmDailyOf:gmDailyOf,gmEsc:gmEsc,achLabel:achLabel,GS:function(){ return GS; },gmSave:gmSave,K:K,snd:snd});

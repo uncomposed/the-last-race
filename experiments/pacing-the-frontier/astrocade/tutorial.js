@@ -287,11 +287,11 @@ SEGS.push(TUT_MAP);
       var tx=S.sw?wall(0).x+4:box().x+box().W/2,known=S.sw?knowsBar(l,1):knowsGap(l,0);
       if(known&&S.ph!=='seen'){ if(S.sw){ go3(1,'seen'); } else { go3(3,'do'); } }
       else if(S.ph==='do'){
-        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
+        fx=tx; o.hold=true; o.h='What is in the fog? Build <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
         a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
         if(a&&b){ go3(1,'grow'); }
       } else if(S.ph==='grow'){
-        fx=tx; o.h='Growing <b><i class="pf-g" style="color:var(--a)">\u25C9</i> Sight</b>';
+        fx=tx; o.h='Growing <b><i class="pf-ic pf-ic-sight" style="color:var(--a)"></i> Sight</b>';
         keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
         o.bar={f:sightRange(l)/(tx-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
       } else {
@@ -302,11 +302,11 @@ SEGS.push(TUT_MAP);
     } else if(S.k===2){
       var gh=wall(0).h;
       if(S.ph==='do'){
-        o.hold=true; o.h='Too tall! Build <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
+        o.hold=true; o.h='Too tall! Build <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
         a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
         if(a&&b){ go3(2,'grow'); }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-g" style="color:var(--c)">\u25B2</i> Height</b>';
+        o.h='Growing <b><i class="pf-ic pf-ic-height" style="color:var(--c)"></i> Height</b>';
         keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
         meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
         if(reach(l)>=gh){ go3(2,'clear'); }
@@ -332,12 +332,12 @@ SEGS.push(TUT_MAP);
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='Too wide! Build <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
+          o.hold=true; o.h='Too wide! Build <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
           a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Growing <b><i class="pf-g" style="color:var(--b)">\u00BB</i> Max speed</b>';
+        o.h='Growing <b><i class="pf-ic pf-ic-speed" style="color:var(--b)"></i> Max speed</b>';
         keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
         meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
@@ -359,7 +359,7 @@ SEGS.push(TUT_MAP);
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
         if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }  /* tall enough after the bonk: back to Run, or the player waits on Build forever */
-        o.h=S.bonk?'Bonk! More <b><i class="pf-g" style="color:var(--ink)">\u25A0</i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
+        o.h=S.bonk?'Bonk! More <b><i class="pf-ic pf-ic-build" style="color:var(--ink)"></i> Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
         if(S.bonk){ keep(r<=15,'Build','build'); } else if(S.up){ need('Run',r>=70,'run'); }
         meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
