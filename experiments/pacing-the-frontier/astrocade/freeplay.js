@@ -21,3 +21,11 @@ document.addEventListener('click',function(e){
   var u=(real.getAttribute('href')||'').replace(/[?&]utm_[^#]*/,''),tid=$('ach-tid');
   if(tid&&u&&tid.getAttribute('data-src')!==u){ tid.setAttribute('data-src',u); var p=document.createElement('span'); p.className='pf-src'; p.textContent='Source: '+(real.title?real.title+', ':'')+u; tid.appendChild(p); }
 });
+
+/* symbols on the triangle's corner labels, before each word (Sight, Height, Max speed) */
+(function(){
+  var ic={'Sight':'\uD83D\uDC41\uFE0F ','Height':'\u2B06\uFE0F ','Max speed':'\uD83D\uDCA8 '};
+  Array.prototype.forEach.call(document.querySelectorAll('.t-lbl'),function(t){
+    Array.prototype.forEach.call(t.childNodes,function(n){ if(n.nodeType===3){ var w=n.nodeValue.trim(); if(ic[w]){ n.nodeValue=ic[w]+n.nodeValue.replace(/^\s+/,''); } } });
+  });
+})();

@@ -213,7 +213,7 @@ export function installShell() {
     if (a === 'board') board(); else if (a === 'post') post(); else if (a === 'about') about();
     else if (a === 'free' || a === 'freenext') X().freeRace(); else if (a === 'freeagain') X().freeRace(X().race().seed);
     else if (a === 'share') share();
-    else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') tour(); else if (a === 'tut') tut();
+    else if (a === 'play') play(); else if (a === 'maps') X().gmCamp(); else if (a === 'tour') intro(); else if (a === 'tut') tut();
     else if (a === 'skip') { clearTimeout(tourT); store.setItem('pf-tut-done', 'skipped'); const GS = X().GS(); GS.help = true; X().gmSave(); play(); }
     else if (a === 'snd') { const m = document.getElementById('btn-mute'); if (m) m.click(); start(); }
   });

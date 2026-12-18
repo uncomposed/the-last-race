@@ -58,6 +58,7 @@ export function mountRoot(css, markup) {
   }
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   document.documentElement.classList.add('pf-astro');
+  if (touchy()) document.documentElement.classList.add('pf-touch');  // touch players: no keyboard numbers on the triangle
   ROOT = document.createElement('div'); ROOT.id = 'pf-root';
   SCROLL = document.createElement('div'); SCROLL.id = 'pf-scroll';
   ROOT.appendChild(SCROLL); document.body.appendChild(ROOT);

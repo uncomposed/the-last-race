@@ -21,7 +21,7 @@ html.pf-astro .wrap>.panel:not(.pace) .meters{display:grid!important;grid-templa
 html.pf-astro .wrap>.panel:not(.pace) .meter{display:flex!important;flex-direction:column;gap:3px;min-width:0}
 html.pf-astro .wrap>.panel:not(.pace) .meter>span:first-child{font:600 12px var(--mono)}
 html.pf-astro .wrap>.panel:not(.pace) .mbar{width:100%;height:12px}
-html.pf-astro .wrap>.panel:not(.pace) .mval{display:none}
+html.pf-astro .wrap>.panel:not(.pace) .mval{font:600 12px var(--mono);min-width:2.4em;text-align:right}
 /* the tutorial needs no Back up / Floor it: their row goes to the track, under the coach */
 body.tut-on #btn-back,body.tut-on #btn-fwd{display:none}
 html.pf-astro .panel.pace{margin-top:auto;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:8px;
@@ -223,7 +223,13 @@ html.pf-astro .rc-line{font-size:14px;min-height:3em}
 .pf-awl{display:flex;align-items:center;gap:6px;margin:6px 0 0;min-height:44px}.pf-awl svg{width:18px;height:18px}
 
 /* less reading on the race screen: no keyboard numbers or "drag the dot" on the triangle (touch players don't use keys) */
-#tri-keys,#tri-mk .t-key,.tri .kn{display:none}
+html.pf-touch #tri-keys,html.pf-touch #tri-mk .t-key,html.pf-touch .tri .kn{display:none}
 .pf-more{margin:8px 0;border-top:1px solid var(--line)}.pf-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px var(--body);color:var(--muted)}.pf-more h2{font-size:16px}
 .pf-intro-w{display:flex;flex-direction:column;align-items:center;min-height:667px;gap:16px;padding-top:40px}.pf-intro-w .pf-main{margin-top:auto;width:100%}
 .pf-more summary::after{content:' \25BE'}
+
+/* the coach stays hidden when the finish card shows (.tut's display:flex beat the hidden attribute: the two overlapped) */
+.tut[hidden]{display:none!important}
+/* symbols beside the words: Run, Build, Sight, Height, Max speed */
+#rb-lr .w::before{content:'\1F3C3\FE0F  '}#rb-lb .w::before{content:'\1F528  '}
+.meter.sight>span:first-child::before{content:'\1F441\FE0F  '}.meter.height>span:first-child::before{content:'\2B06\FE0F  '}.meter.max>span:first-child::before{content:'\1F4A8  '}

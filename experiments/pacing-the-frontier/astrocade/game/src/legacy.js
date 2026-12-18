@@ -3553,7 +3553,7 @@ function draw(){
     ctx.fillStyle=fg; ctx.fillRect(fx0,GY-GY/Z,48*U,H/Z); ctx.fillStyle='rgba('+frgb+',0.7)'; ctx.fillRect(fx0+48*U,GY-GY/Z,VW,H/Z);
     if(TUT.on){ ctx.strokeStyle=COL.a; ctx.lineWidth=(1/Z)*1.5; ctx.setLineDash([4*U,4*U]); ctx.beginPath(); ctx.moveTo(fx0,GY); ctx.lineTo(fx0,GY-C.JUMP-20); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle=COL.muted; ctx.font=(11/Z).toFixed(2)+'px "IBM Plex Mono",monospace'; ctx.textAlign='left'; ctx.fillText('fog',fx0+12*U,GY-12*U);
-      if(TUT.fogQ&&!knowsGap(tgt,0)){ var qx=Math.min(G.gaps[0].x-cam+G.gaps[0].W/2,(fx0+VW)/2); ctx.fillStyle=COL.ink; ctx.globalAlpha=0.85; ctx.font='700 '+(34/Z).toFixed(1)+'px \"Pixelify Sans\",monospace'; ctx.textAlign='center'; ctx.fillText('?',qx,GY-10*U); ctx.globalAlpha=1; } }
+      if(TUT.fogX!==null){ var qx=Math.min(TUT.fogX-cam,(fx0+VW)/2); ctx.fillStyle=COL.ink; ctx.globalAlpha=0.85; ctx.font='700 '+(34/Z).toFixed(1)+'px \"Pixelify Sans\",monospace'; ctx.textAlign='center'; ctx.fillText('?',qx,GY-10*U); ctx.globalAlpha=1; } }
   }
   // reach line for the lab being watched
   var reach=heightOf(tgt)+C.JUMP;
@@ -3737,7 +3737,7 @@ function hud(){
   for(var i=0;i<3;i++){
     $('f'+i).style.width=(l.pts[i]/barMax()*100)+'%';
     $('c'+i).style.left='calc('+(l.cap/barMax()*100)+'% - 1px)';
-    $('v'+i).textContent=K.soft?Math.round(l.pts[i])+' (knee '+Math.round(l.cap)+')':Math.round(l.pts[i])+' / '+Math.round(l.cap);
+    $('v'+i).textContent=K.soft?Math.round(l.pts[i])+' / '+Math.round(l.cap):Math.round(l.pts[i])+' / '+Math.round(l.cap);
   }
   var top=topSpeed(l);
   $('read').innerHTML='<span><b>Reach</b> '+Math.round(heightOf(l)+C.JUMP)+'</span><span><b>Sight</b> '+Math.round(sightRange(l))+'</span><span><b>Top speed</b> '+Math.round(top)+'</span><span><b>Speed</b> '+Math.round(l.v)+'</span><span><b>Behind</b> '+Math.round(leadOf(l))+'</span><span><b>Level</b> '+G.level+'</span>'+(strikesOf(l)?'<span><b>Strikes</b> '+l.strikes+' of '+strikesOf(l)+'</span>':'')+(capped(l)?'<span><b>Capped</b> '+Math.round(top)+' for '+Math.round(l.capUntil-l.x)+' more</span>':'');
@@ -4967,7 +4967,7 @@ requestAnimationFrame(frame);
    TUT: five short steps on a practice map built like every other map (a SEGS entry through segUse), solo, auto-jump on, no strikes.
    Each step holds the race (TUT.hold) until the player moves the control it names, ticked off in a checklist while a cue pulses on that control.
    A fall is a retry from before the box with the meters kept. The finish card goes straight into Act 1. ==== */
-var TUT={on:false,hold:false};  /* on while it runs; hold freezes the race until the player moves the control a step asks for */
+var TUT={on:false,hold:false,fogX:null};  /* on while it runs; hold freezes the race until the player moves the control a step asks for */
 function makeTour(){
   var W=320,H=180,GY=62,MONO="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",V=60,S,cur=0,t=0,playing=true,raf=0,last=0,C2={},capNow='',
       RM=PFP.mm('(prefers-reduced-motion: reduce)').matches;
@@ -5093,7 +5093,7 @@ SEGS.push(TUT_MAP);
 
 (function(){
   var KEY='pf-tut-done',el=$('tut'),fin=$('tut-end'),S=null,shown='',prev=performance.now(),lastR=-1,still=0;
-  var NAMES=['Run','Height','Sight','Max speed','Both'],COLS=['var(--run)','var(--c)','var(--a)','var(--b)','var(--ink)'],TC=['var(--a)','var(--c)','var(--b)'];
+  var NAMES=['Run','Sight','Height','Max speed','Both'],COLS=['var(--run)','var(--a)','var(--c)','var(--b)','var(--ink)'],TC=['var(--a)','var(--c)','var(--b)'];
   function share(i){ var w=ui.w,t=w[0]+w[1]+w[2]||1; return w[i]/t; }
   function runPct(){ return ui.fwd&&!ui.rev?100:ui.pace; }
   function reach(l){ return heightOf(l)+C.JUMP; }
@@ -5131,7 +5131,7 @@ SEGS.push(TUT_MAP);
     sndStarted=true; snd.unlock(); snd.sfx('go');
   };
   TUT.stop=function(){
-    TUT.on=false; TUT.hold=false; S=null; el.hidden=true; fin.hidden=true; cue(null,-1); PSTRIKES=null; document.body.classList.remove('tut-on');
+    TUT.on=false; TUT.hold=false; TUT.fogX=null; S=null; el.hidden=true; fin.hidden=true; cue(null,-1); PSTRIKES=null; document.body.classList.remove('tut-on');
   };
   TUT.done=function(){ return localStorage.getItem(KEY)!==null; };
   TUT.over=function(){
@@ -5166,46 +5166,54 @@ SEGS.push(TUT_MAP);
     function meter(v,target,txt){ o.bar={f:v/(target*1.25),txt:txt,mark:true}; }
     /* nothing is asked about an obstacle until it is on screen: the player meets it first (Cole, 2026-12-18). Words are a short headline; the cues carry the how */
     var onScreen=260;
+    /* Sight comes first (Cole, 2026-12-18): you start seeing 80 ahead and the first wall stands 240 out in the fog, so the first lesson is
+       to look. Nothing is asked about a wall or a box before it is on screen and in sight */
+    var fx=null;
     if(S.k===0){
       if(S.ph==='do'){
         o.hold=true; o.h='Slide to Run';
         if(need('Run',r>=85,'run')){ go3(0,'go'); }
       } else {
         o.h='Go!';
-        if(l.bi>1){ go3(1,'pay'); }
-        else if(l.crash>0){ go3(1,'do'); }  /* you met the wall: bonk, then the lesson */
+        if(!knowsBar(l,1)&&wall(0).x-l.x<=200){ S.sw=true; go3(1,'do'); }
+        else if(l.crash>0){ go3(2,'do'); }
+        else if(l.bi>1){ go3(2,'pay'); }
       }
     } else if(S.k===1){
-      var gh=wall(0).h;
-      if(S.ph==='do'){
-        o.hold=true; o.h='Too tall! Build <b>Height</b>';
-        a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
+      var tx=S.sw?wall(0).x+4:box().x+box().W/2,known=S.sw?knowsBar(l,1):knowsGap(l,0);
+      if(known&&S.ph!=='seen'){ if(S.sw){ go3(1,'seen'); } else { go3(3,'do'); } }
+      else if(S.ph==='do'){
+        fx=tx; o.hold=true; o.h='What is in the fog? Build <b>\uD83D\uDC41\uFE0F Sight</b>';
+        a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
         if(a&&b){ go3(1,'grow'); }
       } else if(S.ph==='grow'){
-        o.h='Growing <b>Height</b>';
+        fx=tx; o.h='Growing <b>\uD83D\uDC41\uFE0F Sight</b>';
+        keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
+        o.bar={f:sightRange(l)/(tx-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
+      } else {
+        o.h='A wall! Run';
+        need('Run',r>=70,'run');
+        if(l.crash>0){ go3(2,'do'); } else if(l.bi>1){ go3(2,'pay'); }
+      }
+    } else if(S.k===2){
+      var gh=wall(0).h;
+      if(S.ph==='do'){
+        o.hold=true; o.h='Too tall! Build <b>\u2B06\uFE0F Height</b>';
+        a=toBuild(); b=need('Height',share(1)>=0.55,null,1);
+        if(a&&b){ go3(2,'grow'); }
+      } else if(S.ph==='grow'){
+        o.h='Growing <b>\u2B06\uFE0F Height</b>';
         keep(r<=15,'Build','build'); keep(share(1)>=0.4,'Height',null,1);
         meter(heightOf(l),gh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+(gh-C.JUMP));
-        if(reach(l)>=gh){ go3(1,'clear'); }
+        if(reach(l)>=gh){ go3(2,'clear'); }
       } else if(S.ph==='clear'){
         o.h='Tall enough! Run';
         need('Run',r>=70,'run');
-        if(l.bi>1){ go3(1,'pay'); }
+        if(l.bi>1){ go3(2,'pay'); }
       } else {
         o.h='Over!';
         if(S.t>3&&r<50){ need('Run',false,'run'); }
-        if(knowsGap(l,0)){ go3(3,'do'); }
-        else if(box().x-l.x<=onScreen){ go3(2,'do'); }
-      }
-    } else if(S.k===2){
-      if(knowsGap(l,0)){ go3(3,'do'); }
-      else if(S.ph==='do'){
-        o.hold=true; o.h='What is in the fog? Build <b>Sight</b>';
-        a=toBuild(); b=need('Sight',share(0)>=0.55,null,0);
-        if(a&&b){ go3(2,'grow'); }
-      } else {
-        o.h='Growing <b>Sight</b>';
-        keep(r<=15,'Build','build'); keep(share(0)>=0.4,'Sight',null,0);
-        o.bar={f:sightRange(l)/(box().x-l.x+20),txt:'Sight '+Math.round(sightRange(l))};
+        if(box().x-l.x<=onScreen){ if(knowsGap(l,0)){ go3(3,'do'); } else { S.sw=false; go3(1,'do'); } }
       }
     } else if(S.k===3){
       if(!S.sized){  /* sized as it comes into view: wider than your clean jump now, inside what a full Max speed meter clears */
@@ -5220,12 +5228,12 @@ SEGS.push(TUT_MAP);
       if(S.ph==='do'){
         if(J>=gw){ go3(3,'go'); }
         else {
-          o.hold=true; o.h='Too wide! Build <b>Max speed</b>';
+          o.hold=true; o.h='Too wide! Build <b>\uD83D\uDCA8 Max speed</b>';
           a=toBuild(); b=need('Max speed',share(2)>=0.55,null,2);
           if(a&&b){ go3(3,'grow'); }
         }
       } else if(S.ph==='grow'){
-        o.h='Growing <b>Max speed</b>';
+        o.h='Growing <b>\uD83D\uDCA8 Max speed</b>';
         keep(r<=15,'Build','build'); keep(share(2)>=0.4,'Max speed',null,2);
         meter(J,gw,'Jump '+Math.round(J)+' / '+gw);
         if(J>=gw){ go3(3,'go'); }
@@ -5246,8 +5254,9 @@ SEGS.push(TUT_MAP);
         if(a&&b){ go3(4,'grow'); }
       } else if(S.ph==='grow'){
         if(l.crash>0){ S.bonk=true; }
-        o.h=S.bonk?'Bonk! More <b>Build</b>':'Keep moving, keep growing';
-        if(S.bonk){ keep(r<=15,'Build','build'); }
+        if(S.bonk&&reach(l)>=wh){ S.bonk=false; S.up=true; }  /* tall enough after the bonk: back to Run, or the player waits on Build forever */
+        o.h=S.bonk?'Bonk! More <b>\uD83D\uDD28 Build</b>':S.up?'Tall enough! Run':'Keep moving, keep growing';
+        if(S.bonk){ keep(r<=15,'Build','build'); } else if(S.up){ need('Run',r>=70,'run'); }
         meter(heightOf(l),wh-C.JUMP,'Height '+Math.floor(heightOf(l))+' / '+Math.round(wh-C.JUMP));
         if(l.bi>2){ go3(4,'pay'); }
       } else {
@@ -5258,7 +5267,7 @@ SEGS.push(TUT_MAP);
     if(S.k!==k0||S.ph!==ph0){ return; }
     TUT.hold=o.hold;
     var nudge=o.hold&&o.far&&still>2.5&&r>5&&r<95?'All the way!':'';
-    TUT.k=S.k; TUT.fogQ=S.k===2;
+    TUT.k=S.k; TUT.fogX=fx;
     el.style.setProperty('--tc',COLS[S.k]);
     var ds=$('tut-dots').children,i;
     for(i=0;i<ds.length;i++){ ds[i].className=i<S.k?'ok':(i===S.k?'cur':''); }
@@ -5305,6 +5314,14 @@ document.addEventListener('click',function(e){
   var u=(real.getAttribute('href')||'').replace(/[?&]utm_[^#]*/,''),tid=$('ach-tid');
   if(tid&&u&&tid.getAttribute('data-src')!==u){ tid.setAttribute('data-src',u); var p=document.createElement('span'); p.className='pf-src'; p.textContent='Source: '+(real.title?real.title+', ':'')+u; tid.appendChild(p); }
 });
+
+/* symbols on the triangle's corner labels, before each word (Sight, Height, Max speed) */
+(function(){
+  var ic={'Sight':'\uD83D\uDC41\uFE0F ','Height':'\u2B06\uFE0F ','Max speed':'\uD83D\uDCA8 '};
+  Array.prototype.forEach.call(document.querySelectorAll('.t-lbl'),function(t){
+    Array.prototype.forEach.call(t.childNodes,function(n){ if(n.nodeType===3){ var w=n.nodeValue.trim(); if(ic[w]){ n.nodeValue=ic[w]+n.nodeValue.replace(/^\s+/,''); } } });
+  });
+})();
 
 PFP.expose({makeTour:makeTour,TUT:TUT,gmCampRace:gmCampRace,go:go,freeRace:freeRace,race:function(){ return RACE; },raceT:function(){ return G.t; }});
 PFP.expose({gmShow:gmShow,gmCamp:gmCamp,gmDailyCard:gmDailyCard,gmHelp:gmHelp,gmAwards:gmAwards,gmToday:gmToday,gmDailyOf:gmDailyOf,gmEsc:gmEsc,achLabel:achLabel,GS:function(){ return GS; },gmSave:gmSave,K:K,snd:snd});
